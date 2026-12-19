@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width">
+    <%- if desc = meta_description -%>
+    <meta name="description" content="<%= desc %>">
+    <%- end -%>
+    <%- if image = og_image -%>
+    <meta name="og:image" content="<%= image %>">
+    <%- end -%>
+    <link rel="canonical" href="<%= uri_for_search_engine_canonical %>">
+    <link rel="icon" type="image/png" href="/asset/image/treasure.png">
+    <link href="/asset/style/tacit.css?<%= self.class.css_digest %>" rel="stylesheet" type="text/css">
+    <title><%= html_title %>Battle Cats Rolls</title>
+    <style>
+      <% case route.theme; when 'mkweb' %>
+      /* https://mk.bcgsc.ca/colorblind/img/colorblindness.palettes.v11_4.png */
+      :root {
+        --rare: white;
+        --supa_fest: #00F407; /* radioactive green */
+        --supa: #00B408; /* kelly green */
+        --uber_fest: #FF9DC8; /* amaranth pink */
+        --uber: #EF0096; /* persian rose */
+        --legend_fest: #0079FA; /* azure */
+        --legend: #8400CD; /* french violet */
+        --found: #AFFF2A; /* lime */
+        --owned: #7CFFFA; /* eletric blue */
+        --exclusive: #00C2F9; /* capri */
+      }
+      <% when 'alternate' %>
+      /* https://mk.bcgsc.ca/colorblind/img/colorblindness.palettes.v11_4.png */
+      :root {
+        --rare: white;
+        --supa_fest: #AFFF2A; /* lime */
+        --supa: #FFDC3D; /* gargoyle gas */
+        --uber_fest: #FF9DC8; /* amaranth pink */
+        --uber: #F60239; /* carmine */
+        --legend_fest: #0079FA; /* azure */
+        --legend: #8400CD; /* french violet */
+        --found: #00F407; /* radioactive green */
+        --owned: lightcyan;
+        --exclusive: #00E5F8; /* aqua blue */
+      }
+      <% else %>
+      /* https://htmlcolorcodes.com/color-names/ */
+      :root {
+        --rare: white;
+        --supa_fest: yellow;
+        --supa: gold;
+        --uber_fest: salmon;
+        --uber: red;
+        --legend_fest: mediumslateblue;
+        --legend: darkviolet;
+        --found: lime;
+        --owned: lightcyan;
+        --exclusive: aqua;
+      }
+      <% end %>
+
+      <% if route.text_bg %>
+      .position a {
+        background: rgba(255, 255, 255, 0.6);
+      }
+      <% else %>
+      .legend_fest a, .legend a,
+      .major_legend_fest a, .major_legend a { color: #d8a56f; }
+      <% end %>
+
+      <% unless show_details %>
+        .score, .cat { border-bottom-style: none; }
+        .cat { border-top-style: none; }
+      <% end %>
+    </style>
+    <script>
+      function roll(element) {
+        element.form.submit();
+      };
+      function pick(position, event) {
+        if(event.target.closest('a')) return;
+        window.location = '<%= route.tracks_uri %>' + '&pick=' + position
+          + '#N' + position.replace(/[RGX]/g, '');
+      };
+      function tickAll() { setChecked(true); }
+      function untickAll() { setChecked(false); }
+      function setChecked(value) {
+        var boxes = document.querySelectorAll(
+          'input[type="checkbox"][name="t"]');
+        for(var i=0; i<boxes.length; ++i) boxes[i].checked = value;
+      }
+    </script>
+  </head>
+  <body>
+    <div class="menu">
+      <a href="<%= h route.tracks_uri %>" title="Tracks / Permalink">
+        <img src="/asset/image/treasure.png" alt="Tracks">
+        <span>Tracks</span>
+      </a>
+      <a href="<%= h route.cats_uri %>" title="Show me all cats">
+        <img src="/asset/image/cats.png" alt="Cats">
+        <span>Cats</span>
+      </a>
+      <a href="<%= h route.help_uri %>" title="Help!">
+        <img src="/asset/image/help.png" alt="Help">
+        <span>Help</span>
+      </a>
+      <a href="<%= h route.logs_uri %>" title="What's changed?">
+        <img src="/asset/image/logs.png" alt="Logs">
+        <span>News</span>
+      </a>
+      <a href="<%= h route.seek_uri %>" title="Looking for your seed?">
+        <img src="/asset/image/seek.png" alt="Seek">
+        <span>Seek</span>
+      </a>
+    </div>
+    <hr>
+
+    <div id="notice" class="section">
+    </div>
+
+    <div id="content">
+      <%= yield %>
+    </div>
+
+    <div id="footer">
+      <hr>
+      <a href="//<%= route.web_host %>/help">Help</a>
+      /
+      <a href="https://gitlab.com/godfat/battle-cats-rolls">Source</a>
+      /
+      <a href="https://godfat.org/support-me.html">Support me</a>
+      &copy;
+      2018-2026 Lin Jen-Shin (godfat)
+    </div>
+  </body>
+</html>

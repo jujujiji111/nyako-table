@@ -1,0 +1,143 @@
+<%= erb :form %>
+
+<table><tbody>
+<% arg[:stats].each do |stat| %>
+  <tr class="border_upper" title="<%= h stat.desc %>">
+    <th colspan="2">
+      <div class="cat_avatar">
+        <img src="<%= stat.img_src(route.lang) %>">
+      </div>
+    </th>
+    <th colspan="4"><%= h stat.name %></th>
+  </tr>
+  <tr class="border_upper">
+    <td><%= l10n('Health') %></td>
+    <td><%= stat_augmented(stat, :health) %></td>
+    <td><%= l10n('Knockback times') %></td>
+    <td><%= stat.knockbacks %></td>
+    <td><%= l10n('Speed') %></td>
+    <td><%= stat_augmented(stat, :speed, stat_speed(stat.speed)) %></td>
+  </tr>
+  <tr class="border_middle">
+    <td><%= l10n('Production cost') %></td>
+    <td><%= stat_augmented(stat, :production_cost) %></td>
+    <td><%= l10n('Production cooldown') %></td>
+    <td><%= stat_augmented(stat, :production_cooldown, &method(:stat_time)) %></td>
+    <td><%= l10n('Attack cooldown') %></td>
+    <td><%= stat_augmented(stat, :attack_cooldown, stat_time(stat.attack_cooldown)) %></td>
+  </tr>
+  <tr class="border_middle">
+    <td><%= l10n('Attack cycle') %></td>
+    <td><%= stat_augmented(stat, :attack_cooldown, stat_time(stat.attack_cycle)) %></td>
+    <td><%= l10n('Attack duration') %></td>
+    <td><%= stat_time stat.attack_duration %></td>
+    <td><%= l10n('Push duration') %></td>
+    <td><%= stat_augmented(stat, :attack_cooldown, stat_time(stat.push_duration)) %></td>
+  </tr>
+  <% if stat.long_range? %>
+  <tr class="border_middle">
+    <td><%= l10n('Blind spot') %></td>
+    <td><%= stat_range stat.blind_spot %></td>
+    <td><%= l10n('Range') %></td>
+    <td><%= stat_range stat.range %></td>
+    <td><%= l10n('Enemy base range') %></td>
+    <td><%= stat_range stat.base_range %></td>
+  </tr>
+  <% end %>
+  <% if stat.attacks.size > 1 %>
+  <tr class="border_middle">
+    <td><%= l10n('DPS sum') %></td>
+    <td><%= stat_augmented(stat, :dps_sum, stat_int(stat.dps_sum)) %></td>
+    <td><%= l10n('Max DPS area') %></td>
+    <td><%= stat_range stat.max_dps_area %></td>
+    <td><%= l10n('Damage sum') %></td>
+    <td><%= stat_augmented(stat, :damage_sum, stat.damage_sum) %></td>
+  </tr>
+  <% end %>
+  <% each_attack(stat) do |attack| %>
+  <tr class="border_upper <%= attack_tr_class(attack) %>">
+    <td><%= l10n('DPS') %></td>
+    <td><%= stat_augmented(stat, :dps, stat_int(attack.dps)) %></td>
+    <td><%= l10n(attack.area_type) %></td>
+    <td><%= stat_range attack.area_display %></td>
+    <td><%= l10n('Damage') %></td>
+    <td><%= stat_augmented(stat, :damage, attack.damage) %></td>
+  </tr>
+  <tr class="border_lower <%= attack_tr_class(attack) %>">
+    <% if attack.kind_of?(BattleCatsRolls::TriggeredAttack) %>
+    <td colspan="2"><%= attack.display_short %></td>
+    <% else %>
+    <td><%= l10n('Trigger duration') %></td>
+    <td><%= stat_time attack.duration %></td>
+    <% end %>
+    <td><%= l10n('Trigger effects') %></td>
+    <td colspan="3"><%= display_list(attack.display_effects, stat: stat, prefix: 'ability') %></td>
+  </tr>
+  <% end %>
+  <% stat.specialized_abilities.each do |ability| %>
+  <tr class="border_middle">
+    <td><%= display_ability_name(ability, stat: stat) %></td>
+    <td colspan="5"><%= display_ability(ability, stat: stat) %></td>
+  </tr>
+  <% end %>
+  <% if stat.generic_abilities.any? %>
+  <tr class="border_middle">
+    <td></td>
+    <td colspan="5"><%= l10n('Abilities below will not be affected by curse') %></td>
+  </tr>
+    <% stat.generic_abilities.each do |ability| %>
+  <tr class="border_middle">
+    <td><%= display_ability_name(ability, stat: stat) %></td>
+    <td colspan="5"><%= display_ability(ability, stat: stat) %></td>
+  </tr>
+    <% end %>
+  <% end %>
+<% end %>
+<% if route.exclude_talents %>
+<% if talents = arg.dig(:talents, false) %>
+  <tr class="border_upper talents">
+    <% if talent_against = arg[:cat].talent_against %>
+    <td>Talents against</td>
+    <td colspan="5"><%= display_list(BattleCatsRolls::Ability::Specialization.display(talent_against), strong: true) %></td>
+    <% else %>
+    <td>Talents</td>
+    <td colspan="5"></td>
+    <% end %>
+  </tr>
+  <% talents.each do |talent| %>
+  <tr class="border_middle">
+    <td><%= l10n(talent.name) %></td>
+    <td colspan="5"><%= display_ability(talent) %></td>
+  </tr>
+  <% end %>
+<% end %>
+<% if ultra_talents = arg.dig(:talents, true) %>
+  <tr class="border_middle ultra_talents">
+    <td>Ultra talents</td>
+    <td colspan="5"></td>
+  </tr>
+  <% ultra_talents.each do |talent| %>
+    <tr class="border_middle">
+      <td><%= l10n(talent.name) %></td>
+      <td colspan="5"><%= display_ability(talent) %></td>
+    </tr>
+  <% end %>
+<% end %>
+<% end %>
+  <tr class="border_bottom"><td style="display: none" colspan="6"></td></tr>
+</tbody></table>
+
+<ul>
+  <% if cat = arg[:cat] %>
+    <% if wiki = uri_to_wiki(cat) %>
+  <li><a href="<%= wiki %>">The Battle Cats Wiki</a> (contains analytics)</li>
+    <% end %>
+  <li><a href="<%= uri_to_bc_stats(cat) %>">Battle Cats Stats</a> (contains ads (can be turned off) and analytics)</li>
+  <li><a href="<%= uri_to_bc_info(cat) %>">貓咪大戰爭中文資訊網</a></li>
+  <li><a href="<%= uri_to_cat_db(cat) %>">にゃんこ大戦争データベース</a> (contains ads and analytics)</li>
+  <li><a href="<%= uri_to_my_gamatoto(cat) %>">My Gamatoto</a> (contains ads and analytics)</li>
+  <li>Assuming maxed blue orbs, treasures, and legend stages cost</li>
+  <% else %>
+  <li>No such cat found</li>
+  <% end %>
+</ul>

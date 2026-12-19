@@ -1,0 +1,95 @@
+<% if route.show_options? %>
+<div class="options">
+  <label for="lang_select" title="The Battle Cats app region and language">Region:</label>
+  <select id="lang_select" name="lang" onchange="roll(this)">
+    <option value="en" <%= selected_lang('en') %>>BCEN</option>
+    <option value="de" <%= selected_lang('de') %>>&rdsh; DE</option>
+    <option value="es" <%= selected_lang('es') %>>&rdsh; ES</option>
+    <option value="fr" <%= selected_lang('fr') %>>&rdsh; FR</option>
+    <option value="it" <%= selected_lang('it') %>>&rdsh; IT</option>
+    <option value="th" <%= selected_lang('th') %>>&rdsh; TH</option>
+    <option value="tw" <%= selected_lang('tw') %>>BCTW</option>
+    <option value="jp" <%= selected_lang('jp') %>>BCJP</option>
+    <option value="kr" <%= selected_lang('kr') %>>BCKR</option>
+  </select>
+
+  <label for="ui_select" title="Default UI language will match the app region and language. You can pick a different language, too">UI language:</label>
+  <select id="ui_select" name="ui" onchange="roll(this)">
+    <option value="" <%= selected_ui('') %>>Default</option>
+    <option value="en" <%= selected_ui('en') %>>
+      EN (<%= BattleCatsRolls::L10n.proofreader('en') %>)
+    </option>
+    <option value="tw" <%= selected_ui('tw') %>>
+      TW (<%= BattleCatsRolls::L10n.proofreader('tw') %>)
+    </option>
+    <option value="jp" <%= selected_ui('jp') %>>
+      JP (<%= BattleCatsRolls::L10n.proofreader('jp') %>)
+    </option>
+    <option value="kr" <%= selected_ui('kr') %>>
+      KR (<%= BattleCatsRolls::L10n.proofreader('kr') %>)
+    </option>
+  </select>
+
+  <% if route.show_tracks_control? %>
+  <label for="display_select" title="How to show predicted cats in the track table">Display:</label>
+  <select id="display_select" name="display" onchange="roll(this)">
+    <option value="text" <%= selected_display('text') %>>Text</option>
+    <option value="image" <%= selected_display('image') %>>Image</option>
+    <option value="both" <%= selected_display('both') %>>Both</option>
+  </select>
+  <% else %>
+  <%= hidden_inputs('display') %>
+  <% end %>
+
+  <% if route.show_name_option? %>
+  <label for="name_select" title="Evolution form used for cat names and images">Form:</label>
+  <select id="name_select" name="name" onchange="roll(this)">
+    <option value="0" <%= selected_name(0) %>>Base</option>
+    <option value="1" <%= selected_name(1) %>>Evolved</option>
+    <option value="2" <%= selected_name(2) %>>True</option>
+    <option value="3" <%= selected_name(3) %>>Ultra</option>
+  </select>
+  <% else %>
+  <%= hidden_inputs('name') %>
+  <% end %>
+
+  <% if route.show_tracks_control? %>
+  <label for="highlighting_select" title="How we highlight the cells">Highlighting:</label>
+  <select id="highlighting_select" name="highlighting" onchange="roll(this)">
+    <option value="basic" <%= selected_highlighting('basic') %>>Basic</option>
+    <option value="advanced" <%= selected_highlighting('advanced') %>>Advanced</option>
+    <option value="consistent" <%= selected_highlighting('consistent') %>>Consistent</option>
+  </select>
+
+  <label for="theme_select" title="Color theme for highlighting">Theme:</label>
+  <select id="theme_select" name="theme" onchange="roll(this)">
+    <option value="" <%= selected_theme('') %>>Default</option>
+    <option value="alternate" <%= selected_theme('alternate') %>>Alternate</option>
+    <option value="mkweb" <%= selected_theme('mkweb') %>>mkweb (colorblind friendly)</option>
+  </select>
+
+  <label for="text_bg_input" title="Add background color for text to improve readability">Text background:
+    <input type="checkbox" id="text_bg_input" name="text_bg"
+      <%= checked_text_bg %>
+      onchange="roll(this)">
+  </label>
+  <% else %>
+  <%= hidden_inputs('highlighting', 'theme', 'text_bg') %>
+  <% end %>
+
+  <% if route.show_stats_options? && arg[:cat] %>
+    <%= erb :stats_options %>
+  <% elsif route.show_filters? %>
+    <%= erb :filters %>
+  <% else %>
+    <%= hidden_inputs('advanced_filters', 'hide_wave', 'exclude_talents',
+      'sum_no_wave', 'dps_no_critical', 'level', 'speed_unit') %>
+  <% end %>
+</div>
+<% else %>
+<%= hidden_inputs('lang', 'name',
+  'advanced_filters', 'hide_wave', 'exclude_talents',
+  'sum_no_wave', 'dps_no_critical', 'level', 'speed_unit') %>
+<% end %>
+
+<%= hidden_inputs('o') %>

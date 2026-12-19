@@ -1,0 +1,37 @@
+<% if arg && route.show_tracks_control? %>
+<div class="find">
+  <% route.find.each do |id| %>
+  <%= erb :find_cat_dropdown, id: id %>
+  <% end %>
+  <%= erb :find_cat_dropdown if route.find.size < BattleCatsRolls::Route::MaxFind %>
+
+  <% if route.guaranteed_rolls > 0 %>
+    <label for="no_guaranteed_input" title="Do not show guaranteed. This can be useful when you're trying to find next uber without using guaranteed">Exclude guaranteed:
+      <input type="checkbox" id="no_guaranteed_input"
+        name="no_guaranteed" value="true"
+        <%= checked_no_guaranteed %>
+        onchange="roll(this)">
+    </label>
+  <% end %>
+
+  <label for="force_guaranteed_input" title="Force show guaranteed even when this gacha banner doesn't have it. This can be useful when you expect there's a guaranteed counterpart for this gacha banner">Simulate guaranteed:</label>
+  <select id="force_guaranteed_input" name="force_guaranteed"
+    onchange="roll(this)">
+    <% [nil, 2, 7, 11, 15].each do |n| %>
+      <option value="<%= n %>"
+        <%= selected_force_guaranteed(n) %>><%= n %></option>
+    <% end %>
+  </select>
+
+  <label for="add_future_ubers" title="Add some fake future ubers. This can be useful to guess how ubers will be rotated around when new ubers are added">Add future ubers:</label>
+  <select id="add_future_ubers" name="ubers" onchange="roll(this)">
+    <% 0.upto(9).each do |n| %>
+      <option value="<%= n %>"
+        <%= selected_ubers(n) %>><%= n %></option>
+    <% end %>
+  </select>
+</div>
+<% else %>
+<%= hidden_inputs_array('find') %>
+<%= hidden_inputs('no_guaranteed', 'force_guaranteed', 'ubers') %>
+<% end %>
