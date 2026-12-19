@@ -1,0 +1,47 @@
+name: probe2
+on:
+  workflow_dispatch:
+jobs:
+  probe2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: clone
+        run: git clone --depth 200 https://gitlab.com/godfat/battle-cats-rolls.git repo
+      - name: commits
+        run: |
+          set +eo pipefail
+          cd repo
+          echo "[latest commits]"
+          git log -3 --format='%cd | %s' --date=short
+          echo "[latest commits touching data/jp]"
+          git log -3 --format='%cd | %s' --date=short -- data/jp
+          echo "[data dirs]"
+          ls data
+          echo "[jp non-event files]"
+          git ls-files data/jp | grep -v events | head -30
+          echo "[jp event files]"
+          git ls-files data/jp/events | wc -l
+          git ls-files data/jp/events | tail -5
+      - name: latest jp event file
+        run: |
+          set +eo pipefail
+          cd repo
+          f=$(git ls-files data/jp/events | tail -1)
+          echo "$f"
+          wc -l "$f"
+          head -c 1500 "$f"
+      - name: build dir
+        run: |
+          set +eo pipefail
+          cd repo
+          ls -la build
+          head -c 1500 build/bc-jp.yaml
+      - name: gacha and lib files
+        run: |
+          set +eo pipefail
+          cd repo
+          git ls-files | grep -i gacha
+          echo "---- lib ----"
+          git ls-files lib | head -40
+          echo "---- ci ----"
+          head -c 1500 .gitlab-ci.yml
