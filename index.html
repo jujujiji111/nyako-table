@@ -896,7 +896,7 @@ function reachMap(P) {
   }
   const tierOf = id => { const t = Number(state.tiers[id]); return t >= 1 && t <= 3 ? t : 1; };
   function chipsHtml() {
-    return state.targets.length ? state.targets.slice().sort((a, b) => tierOf(a) - tierOf(b)).map(id => '<span class="chip r' + rarOf(id) + '"><button type="button" class="tb t' + tierOf(id) + '" data-tier="' + id + '" aria-label="優先度を変える">Tier' + tierOf(id) + '</button>' + esc(nameOf(id)) + '<button type="button" data-rm=""' + id + '" aria-label="外す">×</button></span>').join('') : '<span class="empty">キャラを選ぶと、表で目印を付けて、ルート探索の目標になります。</span>';
+    return state.targets.length ? state.targets.slice().sort((a, b) => tierOf(a) - tierOf(b)).map(id => '<span class="chip r' + rarOf(id) + '"><button type="button" class="tb t' + tierOf(id) + '" data-tier="' + id + '" aria-label="優先度を変える">Tier' + tierOf(id) + '</button>' + esc(nameOf(id)) + '<button type="button" data-rm="' + id + '" aria-label="外す">×</button></span>').join('') : '<span class="empty">キャラを選ぶと、表で目印を付けて、ルート探索の目標になります。</span>';
   }
   let catShow = false, tsearch = '';
   function renderCats() {
