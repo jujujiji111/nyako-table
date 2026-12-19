@@ -1,0 +1,33 @@
+name: probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: clone
+        run: git clone --depth 1 https://gitlab.com/godfat/battle-cats-rolls.git repo
+      - name: files
+        run: |
+          set +eo pipefail
+          cd repo
+          git ls-files | wc -l
+          git ls-files | head -200
+      - name: data-like files
+        run: |
+          set +eo pipefail
+          cd repo
+          git ls-files | grep -i -E "gatya|gacha|unit|cat|name|tsv|csv|json" | head -100
+          echo "---- README ----"
+          sed -n 1,120p README.md
+      - name: urls in code
+        run: |
+          set +eo pipefail
+          cd repo
+          grep -rn -i -E "https?://[a-z0-9./_-]+" --include=*.rb . | head -60
+      - name: jp gatya
+        run: |
+          set +eo pipefail
+          curl -sS -m 30 -o jp.tsv -w "HTTP %{http_code}\n" https://bc-seek.godfat.org/seek/jp/gatya.tsv
+          wc -l jp.tsv
+          head -c 1500 jp.tsv
