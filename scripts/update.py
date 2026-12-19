@@ -61,7 +61,7 @@ def build(src, today):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     src, html_path = args[0], args[1]
-    today = datetime.date.today()
+    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date()
     if '--today' in sys.argv:
         today = datetime.date.fromisoformat(sys.argv[sys.argv.index('--today') + 1])
     data, skipped = build(src, today)
@@ -72,6 +72,11 @@ def main():
     pat = re.compile(r'(<script type="application/json" id="data">)(.*?)(</script>)', re.S)
     if not pat.search(html):
         raise SystemExit('index.html にデータの場所が見つかりません')
+    m = pat.search(html)
+    old = json.loads(m.group(2))
+    same = old.get('events') == data['events'] and old.get('cats') == data['cats']
+    data['checked'] = str(today)
+    data['changed'] = old.get('changed', str(today)) if same else str(today)
     new = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     out = pat.sub(lambda m: m.group(1) + new + m.group(3), html, count=1)
     print(f'イベント{len(data["events"])}件・キャラ{len(data["cats"])}体', f'（中身が無く除外: {skipped}）' if skipped else '')
