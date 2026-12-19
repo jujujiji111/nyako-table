@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>にゃんこ シードトラッカー</title>
+<meta name="claude:search" content="にゃんこ大戦争（日本版）のガチャ用シードトラッカー。ガチャを選んでシード値を入れると、A列B列の出目が見える。引いた結果を記録してシードを進められる。複数のガチャ（開催中・プラチナ・レジェンド）をまたいで、狙うキャラを最少のチケットで引くルートを探せる。表のマスをタップしてルートに追加でき。battlecatsstats.com に近い使い方の道具。">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#141b26; --mute:#64707f; --line:#dde2ea; --soft:#eef1f5;
+  --accent:#2563c9; --accent-ink:#ffffff; --danger:#c9404a;
+  --r2:#8a95a5; --r3:#c9822a; --r4:#8a4fd6; --r5:#b78a00;
+  --r2bg:#ffffff; --r3bg:#fbf1e4; --r4bg:#efe8fb; --r5bg:#fbf1cf; --hit:#d9f2e0; --hitline:#2e9d57;
+  --font:"Hiragino Sans","Noto Sans JP","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f141c; --panel:#171e29; --ink:#e7edf5; --mute:#9aa7b8; --line:#2a3546; --soft:#202a38;
+  --accent:#6aa8ff; --accent-ink:#071a31; --danger:#ff7c86;
+  --r2:#8f9aab; --r3:#e5a24f; --r4:#b98cff; --r5:#e6c24a;
+  --r2bg:#171e29; --r3bg:#2c2418; --r4bg:#251f38; --r5bg:#322a12; --hit:#173a26; --hitline:#4cc77f; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f141c; --panel:#171e29; --ink:#e7edf5; --mute:#9aa7b8; --line:#2a3546; --soft:#202a38;
+  --accent:#6aa8ff; --accent-ink:#071a31; --danger:#ff7c86;
+  --r2:#8f9aab; --r3:#e5a24f; --r4:#b98cff; --r5:#e6c24a;
+  --r2bg:#171e29; --r3bg:#2c2418; --r4bg:#251f38; --r5bg:#322a12; --hit:#173a26; --hitline:#4cc77f; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+h1,h2,h3{text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 56px;display:flex;flex-direction:column;gap:14px}
+.top h1{font-size:26px;letter-spacing:.01em;line-height:1.25}
+.top p{margin:6px 0 0;color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:6px}
+.tab{flex:1;padding:9px 6px;border:1px solid var(--line);background:var(--panel);border-radius:10px;font-weight:600;font-size:14px}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:17px}
+.hint{font-size:12px;color:var(--mute);margin:0}
+.warn{font-size:12.5px;padding:8px 10px;border-radius:8px;background:var(--r5bg);border-left:3px solid var(--r5)}
+.btn{padding:10px 14px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn.sub{background:transparent;color:var(--accent)}
+.btn.big{width:100%;padding:13px;background:var(--danger);border-color:var(--danger);color:#fff;font-size:16px}
+.btn:disabled{opacity:.5;cursor:default}
+.ghost{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 12px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label{font-size:12px;color:var(--mute)}
+input,select{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-width:0;width:100%}
+svg.ic{width:18px;height:18px;flex:none}
+
+/* banner picker */
+.pickwrap{position:relative}
+.bsel{width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.bsel b{display:block;font-size:17px;line-height:1.3}
+.bsel small,.bitem small{display:block;color:var(--mute);font-size:13px}
+.bpanel{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:70vh;overflow:auto;padding:6px 6px 10px}
+.bgrp{font-size:12px;color:var(--mute);padding:10px 10px 2px}
+.bitem{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px 10px}
+.bitem:hover,.bitem:focus-visible{background:var(--soft)}
+.bitem .ck{width:18px;flex:none;color:var(--accent);font-weight:800}
+.bitem b{font-weight:600;font-size:15.5px}
+.bpanel input{margin:4px 4px 6px;width:calc(100% - 8px)}
+
+/* seed row */
+.seedrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.seedlab{font-size:12px;color:var(--mute)}
+.seedbtn{background:none;border:0;padding:0;display:flex;align-items:center;gap:4px;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.seedbtn svg{width:16px;height:16px;color:var(--mute)}
+.acts{display:flex;gap:8px;align-items:center}
+.icobtn{width:40px;height:40px;display:grid;place-items:center;background:none;border:0;border-radius:10px}
+.icobtn:disabled{opacity:.35}
+.seededit{display:flex;gap:8px}
+.seededit input{font-size:16px}
+
+/* pull menu */
+.pmenu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:8px;width:min(330px,calc(100vw - 24px))}
+.pmenu .ph{font-size:12px;color:var(--mute);padding:6px 10px}
+.pmenu button.pi{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px;font-size:16px;font-weight:700}
+.pmenu button.pi small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.pmenu button.pi:hover{background:var(--soft)}
+.pmenu .multi{display:flex;gap:8px;padding:6px 10px 10px}
+.pmenu .multi input{width:90px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:13.5px;z-index:70;max-width:90vw}
+
+/* sticky */
+.sticky{position:fixed;left:0;right:0;top:0;z-index:40;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.1);transform:translateY(-110%);transition:transform .18s}
+.sticky.show{transform:none}
+.sticky .in{max-width:720px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:8px}
+.sticky .nx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.sticky .nx span{color:var(--mute);font-weight:400;margin-right:6px}
+
+/* chips and lists */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);font-size:13.5px;max-width:100%}
+.chip button{border:0;background:none;color:var(--mute);padding:0 2px;font-size:16px;line-height:1}
+.chip.r2{border-left:4px solid var(--r2)}.chip.r3{border-left:4px solid var(--r3)}.chip.r4{border-left:4px solid var(--r4)}.chip.r5{border-left:4px solid var(--r5)}
+.chip.cr{background:#e8f0fd;border-color:#b9d0f5;color:#1b4a99}
+.chip.cp{background:#e6f5ea;border-color:#b5dcc1;color:#1d6b38}
+.chip.cl{background:#fbefd5;border-color:#ecd29a;color:#7a5600}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip.cr{background:#1b2c47;border-color:#2c4a7a;color:#a9c8ff}
+:root:not([data-theme="light"]) .chip.cp{background:#173324;border-color:#2c5d40;color:#9fe0b6}
+:root:not([data-theme="light"]) .chip.cl{background:#352b12;border-color:#6b5420;color:#f0d18a}}
+.empty{font-size:13px;color:var(--mute)}
+.tlist{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-wrap:wrap;gap:5px;background:var(--bg)}
+.tlist button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:4px 9px;font-size:13px}
+.tlist button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tlist .r5{border-left:4px solid var(--r5)}.tlist .r4{border-left:4px solid var(--r4)}.tlist .r3{border-left:4px solid var(--r3)}.tlist .r2{border-left:4px solid var(--r2)}
+.tlist .g{width:100%;font-size:11.5px;color:var(--mute);margin-top:2px}
+.sec-h h2{flex:1;min-width:0}.sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tgl{background:none;border:0;color:var(--mute);display:inline-flex;align-items:center;gap:2px;font-size:13px}
+
+/* table */
+.lastcat{font-size:13px;color:var(--mute);margin:0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:separate;border-spacing:8px 6px;width:100%;table-layout:fixed;margin:0 -8px;width:calc(100% + 16px)}
+thead th{font-size:15px;text-align:left;font-weight:800;padding:0 2px}
+td{position:relative;padding:9px 10px;vertical-align:top;font-size:14px;word-break:break-word;border:1px solid var(--line);border-left:4px solid var(--r2);background:var(--r2bg);border-radius:10px}
+td.r3{border-left-color:var(--r3);background:var(--r3bg)}
+td.r4{border-left-color:var(--r4);background:var(--r4bg)}
+td.r5{border-left-color:var(--r5);background:var(--r5bg)}
+td.dupe .nm{opacity:.55;text-decoration:line-through}
+td.target{outline:2px solid var(--hitline);outline-offset:-2px}
+td{cursor:pointer;-webkit-tap-highlight-color:transparent}
+td.unr{opacity:.3}
+td.nomain .top2{opacity:.35}
+td.nore .re{opacity:.35}
+td .need{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;color:#fff;background:var(--r4);border-radius:6px;padding:0 5px}
+td .need.l{background:var(--r5)}
+td .re{cursor:pointer}
+.tapnote{font-size:12px;color:var(--mute);margin:0}
+.chip .tb{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:11px;font-weight:800;padding:1px 5px;line-height:1.3}
+.chip .tb.t1{background:#e4572e;border-color:#e4572e;color:#fff}
+.chip .tb.t2{background:var(--r3);border-color:var(--r3);color:#fff}
+.chip .tb.t3{background:var(--soft)}
+td .top2{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+td .lb{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+td .bd{display:block;font-size:11.5px;font-weight:700;color:var(--r3)}
+td.r4 .bd{color:var(--r4)}td.r5 .bd{color:var(--r5)}
+td .tk{display:inline-block;margin-left:4px;color:var(--hitline);font-weight:800}
+td .re{margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);font-size:13px}
+td .re small{display:block;color:var(--mute);font-size:11.5px}
+
+/* history */
+.hitem{padding:10px 0;border-top:1px solid var(--line)}
+.hitem:first-child{border-top:0}
+.hitem b{font-size:16px}
+.hitem .sm{color:var(--mute);font-size:12.5px}
+.cc{display:inline-flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin:4px 6px 0 0;background:var(--soft)}
+.cc.r3{border-left:4px solid var(--r3)}.cc.r4{border-left:4px solid var(--r4)}.cc.r5{border-left:4px solid var(--r5)}.cc.r2{border-left:4px solid var(--r2)}
+
+/* route */
+.step{display:flex;gap:10px;align-items:flex-start}
+.num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:13px;font-weight:800;flex:none;margin-top:1px}
+.stepbody{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.stepbody>h3{font-size:15.5px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick button{padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft);display:flex;flex-direction:column;gap:10px}
+details.adv{border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+details.adv summary{padding:11px 12px;font-weight:700;cursor:pointer}
+details.adv .inner{padding:0 12px 12px;display:grid;gap:10px}
+.rescard{border:2px solid var(--accent);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--panel)}
+.rescard.part{border-color:var(--r3)}
+.rescard h3{font-size:17px;color:var(--accent);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:700;background:#e4572e;color:#fff;border-radius:999px;padding:2px 10px}
+.badge.part{background:var(--r3)}
+.tot{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.tot small{font-size:13px;font-weight:600;color:var(--mute);margin:0 6px}
+.seg{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px dotted var(--line);font-size:14px}
+.seg .k{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px;min-width:6.5em}
+.hitrow{font-size:14px}
+.hitrow .ok{color:var(--hitline);font-weight:800}
+.plist{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;font-size:13.5px;max-height:340px;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:10px}
+.plist .i{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
+.plist .t{font-weight:800;color:var(--hitline)}
+.plist .d{color:var(--mute);font-size:12px}
+.sres-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:5px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.srow{display:flex;flex-direction:column;gap:3px;min-width:0}
+.srow label{font-size:12px;color:var(--mute)}
+.legend{font-size:13px;display:grid;gap:6px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+
+html{touch-action:manipulation}
+input,select,textarea{font-size:16px}
+.seedrow{align-items:center;justify-content:flex-start;gap:8px;flex-wrap:nowrap}
+.seedrow>div:first-child{min-width:0}
+.seedlab{font-size:12px}
+.seedbtn{font-size:18px;font-weight:700}
+.seedbtn svg{width:14px;height:14px}
+.acts{margin-left:auto}
+.acts .ghost{padding:8px 12px!important;font-size:14px}
+.bsel *,.bitem *{pointer-events:none}
+.bitem{width:100%}
+.smodal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:grid;place-items:start center;padding:12vh 16px}
+.scard{position:relative;width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 18px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.scard h2{font-size:18px;text-align:center}
+.scard p{margin:8px 0 14px;color:var(--mute);font-size:13px;text-align:center}
+.scard label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.seededit2{display:flex;gap:8px}
+.seededit2 input{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.sx{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;font-size:22px;color:var(--mute)}
+#rtlist{max-height:320px}
+</style>
+</head>
+<body>
+<div class="sticky" id="sticky"><div class="in"><div class="nx" id="stnext"></div><button class="icobtn" id="undo2" aria-label="1つ前に戻す"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="ghost" id="pull2" type="button">引いた ▾</button></div></div>
+
+<div class="wrap">
+  <header class="top">
+    <h1>ガチャテーブル</h1>
+    <p>シード値から、各ガチャの次の結果と、狙うキャラへの最短ルートを確認できます。日本版です。<span id="dataver"></span></p>
+  </header>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-track" aria-selected="true" aria-controls="pane-track">ガチャテーブル</button>
+    <button class="tab" role="tab" id="tab-seek" aria-selected="false" aria-controls="pane-seek">シード探索</button>
+  </div>
+
+  <section id="pane-track" role="tabpanel" aria-labelledby="tab-track" style="display:flex;flex-direction:column;gap:14px">
+    <div id="ctrl" style="display:flex;flex-direction:column;gap:12px">
+      <div class="pickwrap" id="pickwrap">
+        <button class="bsel" id="bsel" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+        <div class="bpanel" id="bpanel" hidden></div>
+      </div>
+      <div class="seedrow">
+        <div>
+          <div class="seedlab">あなたのシード値</div>
+          <button class="seedbtn" id="seedbtn" type="button" aria-expanded="false"><span id="seedtxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+        <div class="acts">
+          <button class="icobtn" id="undo" type="button" aria-label="1つ前に戻す"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+          <button class="ghost" id="pull1" type="button" style="padding:12px 16px">引いた ▾</button>
+        </div>
+      </div>
+      <div class="smodal" id="seededit" hidden><div class="scard" role="dialog" aria-modal="true" aria-labelledby="sttl"><button class="sx" id="seedx" type="button" aria-label="閉じる">×</button><h2 id="sttl">シード値を変更</h2><p>新しいシード値から抽選をやり直します。引いた履歴は消えます。</p><label for="seedin">あなたのシード値</label><div class="seededit2"><input id="seedin" inputmode="numeric" autocomplete="off" placeholder="1〜4294967295 の整数" aria-label="シード値"><button class="btn" id="seedok" type="button">保存</button></div></div></div>
+      <p class="hint" id="seedwarn" hidden>シード値を直接変えたので、引いた履歴は消えました。</p>
+      <div><button class="ghost" id="routebtn" type="button" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg>ルートの設定</button></div>
+      <div id="note" class="warn" hidden></div>
+    </div>
+
+    <div class="card" id="routecard" hidden>
+      <h2>最短ルートを探す</h2>
+      <p class="hint">複数のガチャをまたいで引き、狙うキャラをできるだけ多く、少ない枚数で引くルートを探します。シード値は上の値を使います。</p>
+      <div class="step"><span class="num">1</span><div class="stepbody">
+        <h3>対象ガチャ</h3>
+        <div class="chips" id="rbchips"></div>
+        <div class="f"><label for="rbadd">ガチャを追加</label><select id="rbadd"></select></div>
+      </div></div>
+      <div class="step"><span class="num">2</span><div class="stepbody">
+        <h3>目標キャラと予算 <span class="hint" id="rtcount"></span></h3>
+        <div class="chips" id="rtchips"></div>
+        <div class="f"><label for="rtsearch">対象ガチャごとのキャラ（最大100体まで選べます）。文字で絞り込めます</label><input id="rtsearch" autocomplete="off" placeholder="絞り込み 例 宮本武蔵"></div>
+        <div id="rtlist" class="tlist" hidden></div>
+        <div class="box">
+          <b>手持ちのチケット</b>
+          <p class="hint">この枚数の範囲で引いて、狙いのキャラが最も多く出るルートを探します。</p>
+          <div class="grid3">
+            <div class="f"><label for="bud-r">レアチケット</label><input id="bud-r" type="number" min="0" max="999" inputmode="numeric"></div>
+            <div class="f"><label for="bud-p">プラチナ</label><input id="bud-p" type="number" min="0" max="999" inputmode="numeric"></div>
+            <div class="f"><label for="bud-l">レジェンド</label><input id="bud-l" type="number" min="0" max="999" inputmode="numeric"></div>
+          </div>
+          <div class="quick" id="quickr"><button type="button" data-q="30">30</button><button type="button" data-q="50">50</button><button type="button" data-q="100">100</button><button type="button" data-q="200">200</button></div>
+        </div>
+      </div></div>
+      <details class="adv"><summary>詳細設定</summary><div class="inner">
+        <div class="f"><label for="mode">チケットの使い方</label><select id="mode"><option value="total">合計枚数を最少にする</option><option value="save">プラチナ・レジェンドを節約する</option></select></div>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input id="legstrict" type="checkbox" style="width:auto;margin-top:4px"><span>レジェンドチケットは、目標の伝説レアが出る場面だけ使う<br><span class="hint">普段はプラチナで引き、レジェンドは目標の伝説レアを引くときだけに使います。</span></span></label>
+        <p class="hint">11連の確定枠は計算に入れていません。11連は単発11回と同じ扱いです。</p>
+      </div></details>
+      <div class="f"><label for="prio">ルートの選び方</label><select id="prio"><option value="tier">優先順位（Tier1のキャラを最優先、次にTier2、Tier3）</option><option value="rar">高レアリティを優先（伝説レア、超激、激レアの順）</option><option value="cnt">取れるキャラの数を優先</option></select><span class="hint">目標のキャラの左の「Tier」を押すと、Tier1→2→3と変わります。全部は届かないとき、この順で優先します。</span></div>
+      <button class="btn big" id="rgo" type="button">探索開始</button>
+      <div id="rres" aria-live="polite"></div>
+    </div>
+
+    <div class="card" id="catscard">
+      <div class="sec-h"><h2 id="cathead"></h2><button class="tgl" id="catshow" type="button" aria-expanded="false">表示 ▾</button></div>
+      <div class="chips" id="targets"></div>
+      <div class="f"><label for="tsearch">キャラを検索（選ぶと目標にして、表で目印を付けます）</label><input id="tsearch" autocomplete="off" placeholder="キャラを検索"></div>
+      <div id="tlist" class="tlist" hidden></div>
+    </div>
+
+    <div class="card">
+      <div class="sec-h"><h2>抽選結果</h2><button class="tgl" id="legbtn" type="button" aria-expanded="false">ⓘ 凡例</button></div>
+      <div id="legend" class="legend" hidden>
+        <div><i style="border-left:4px solid var(--r2)"></i>レア</div>
+        <div><i style="background:var(--r3bg);border-left:4px solid var(--r3)"></i>激レア</div>
+        <div><i style="background:var(--r4bg);border-left:4px solid var(--r4)"></i>超激レア（超激）</div>
+        <div><i style="background:var(--r5bg);border-left:4px solid var(--r5)"></i>伝説レア（伝説）</div>
+        <div><i style="border:2px solid var(--hitline)"></i>目標のキャラ（ルートに追加したキャラ）</div>
+        <div>取り消し線の枠は、直前と同じレアが出て被り直しになる場所です。その下に被り直しの結果が出ます。次は別の列に移ります。</div>
+        <div>A1、A2、…は、そのガチャを続けて引いたときに、A列の何番目に出るかを表します。B列はB1、B2、…です。</div>
+      </div>
+      <p class="lastcat" id="lastcat" hidden></p>
+      <p class="tapnote" id="tapnote">キャラのマスをタップすると、「ルートに追加」できます（もう一度タップで外す）。そのマスを通るとは限らず、そのキャラを手に入れられるルートで探します。</p>
+      <div class="tablewrap"><table id="tbl"><thead><tr><th>A列</th><th>B列</th></tr></thead><tbody></tbody></table></div>
+      <button class="ghost" id="more" type="button" style="justify-content:center">さらに100行を表示</button>
+      <p class="hint" id="shown"></p>
+    </div>
+
+    <details class="card" id="histcard" open>
+      <summary style="font-weight:800;font-size:17px;cursor:pointer">抽選履歴 <span class="hint" id="histn"></span></summary>
+      <div id="hist"></div>
+      <div><button class="ghost" id="histclear" type="button">履歴を消す</button></div>
+    </details>
+  </section>
+
+  <section id="pane-seek" role="tabpanel" aria-labelledby="tab-seek" hidden style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <h2>引いた結果からシードを探す</h2>
+      <p class="hint">同じガチャを続けて引いた順に、出たキャラを選びます。キャラまで分かる行が多いほど、候補が絞れます。目安は6回以上です。</p>
+      <div class="f"><label for="sbanner">ガチャ</label><select id="sbanner"></select></div>
+      <div id="srows" class="grid"></div>
+      <div class="warn">被りで列が切り替わった後の結果を入れると、一致しないことがあります。その場合は、被りが出る前の分だけを入力してください。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="sgo" type="button">探索する</button>
+        <button class="btn sub" id="sstop" type="button" hidden>中止</button>
+        <button class="btn sub" id="sclear" type="button">入力を消す</button>
+      </div>
+      <div id="sprog" hidden><div class="bar"><i id="sbar"></i></div><p class="hint" id="stext"></p></div>
+      <div id="sres"></div>
+    </div>
+  </section>
+
+  <p class="hint" style="padding-top:4px">抽選の仕組みは godfat 氏の battle-cats-rolls（Apache-2.0）を参考に、独自に実装しました。11連確定やステップアップの確定枠は計算に入れていません。</p>
+</div>
+<div class="pmenu" id="pmenu" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<script type="application/json" id="data">{"events":[{"k":"2026-09-21_1077","s":"2026-09-21","e":"2026-10-01","n":"DL記念選抜ガチャ","r":6930,"u":2500,"x":500,"g":0,"st":0,"p":[449,450,451,452,456,462,464,479,482,494,545,874,74,35,734,77,361,60,144,88,136,197,812,608,418,675,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-09-28_1059","s":"2026-09-28","e":"2026-10-01","n":"超破壊大帝ドラゴンエンペラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[862,761,661,621,506,451,397,178,88,87,86,85,84,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-09-28_979","s":"2026-09-28","e":"2026-10-01","n":"革命軍隊アイアンウォーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[800,716,675,633,595,524,523,496,464,448,447,446,445,444,418,378,377,356,326,307,306,305,308,309,201,145,132,130,238,239,240,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-01_1069","s":"2026-10-01","e":"2026-10-04","n":"超ネコ祭","r":6470,"u":2600,"x":900,"g":0,"st":0,"p":[870,862,851,838,831,818,812,800,782,780,775,770,764,761,755,734,732,724,720,716,713,699,693,691,675,669,661,656,650,648,643,642,635,634,633,632,626,621,620,619,618,595,586,570,547,535,534,530,526,524,523,496,520,506,503,497,440,437,432,428,418,402,397,381,378,377,362,361,360,356,352,339,326,323,319,317,307,306,305,308,309,273,272,270,35,43,44,45,58,60,72,73,74,76,77,84,85,86,87,88,106,107,108,125,126,135,136,137,138,139,144,159,160,169,170,171,172,178,195,196,197,204,213,227,262,241,258,259,260,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-01_946","s":"2026-10-01","e":"2026-10-04","n":"超古代勇者ウルトラソウルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[770,693,634,526,452,323,204,139,138,137,136,135,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-01_986","s":"2026-10-01","e":"2026-10-04","n":"伝説のネコルガ族","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[782,713,626,547,462,437,241,172,171,170,169,35,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-04_1021","s":"2026-10-04","e":"2026-10-06","n":"電脳学園ギャラクシーギャルズ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[831,734,648,620,450,503,352,160,108,107,106,77,76,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-04_1067","s":"2026-10-04","e":"2026-10-06","n":"超激ダイナマイツ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[870,764,669,618,520,456,428,144,60,58,45,44,43,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-04_947","s":"2026-10-04","e":"2026-10-06","n":"逆襲の英雄ダークヒーローズ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[775,699,635,534,482,432,262,227,213,197,196,195,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-06_1004","s":"2026-10-06","e":"2026-10-07","n":"大精霊エレメンタルピクシーズ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[818,720,656,479,360,361,362,402,570,632,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-06_1043","s":"2026-10-06","e":"2026-10-07","n":"戦国武神バサラーズ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[851,755,650,619,449,497,339,159,126,125,74,73,72,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-06_991","s":"2026-10-06","e":"2026-10-07","n":"究極降臨ギガントゼウス","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[812,724,643,535,494,440,317,273,272,260,259,258,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-07_1015","s":"2026-10-07","e":"2026-10-08","n":"絶命美少女ギャルズモンスターズ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[825,726,683,608,545,524,523,496,448,447,446,445,444,378,377,359,358,337,336,335,201,145,132,130,238,239,240,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-07_1059","s":"2026-10-07","e":"2026-10-08","n":"超破壊大帝ドラゴンエンペラーズ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[862,761,661,621,506,451,397,178,88,87,86,85,84,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-07_979","s":"2026-10-07","e":"2026-10-08","n":"革命軍隊アイアンウォーズ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[800,716,675,633,595,524,523,496,464,448,447,446,445,444,418,378,377,356,326,307,306,305,308,309,201,145,132,130,238,239,240,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-08_946","s":"2026-10-08","e":"2026-10-09","n":"超古代勇者ウルトラソウルズ","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[770,693,634,526,452,323,204,139,138,137,136,135,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-08_986","s":"2026-10-08","e":"2026-10-09","n":"伝説のネコルガ族","r":6440,"u":2500,"x":1000,"g":0,"st":0,"p":[782,713,626,547,462,437,241,172,171,170,169,35,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-09_1021","s":"2026-10-09","e":"2026-10-11","n":"電脳学園ギャラクシーギャルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[831,734,648,620,450,503,352,160,108,107,106,77,76,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-09_1067","s":"2026-10-09","e":"2026-10-11","n":"超激ダイナマイツ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[870,764,669,618,520,456,428,144,60,58,45,44,43,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-09_1082","s":"2026-10-09","e":"2026-10-26","n":"「るろうに剣心 -明治剣客浪漫譚-」コラボガチャ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[882,881,880,879,747,748,749,750,751,751,751,752,752,752,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-11_1004","s":"2026-10-11","e":"2026-10-13","n":"大精霊エレメンタルピクシーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[818,720,656,479,360,361,362,402,570,632,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-11_1043","s":"2026-10-11","e":"2026-10-13","n":"戦国武神バサラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[851,755,650,619,449,497,339,159,126,125,74,73,72,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-13_1015","s":"2026-10-13","e":"2026-10-16","n":"絶命美少女ギャルズモンスターズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[825,726,683,608,545,524,523,496,448,447,446,445,444,378,377,359,358,337,336,335,201,145,132,130,238,239,240,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-13_979","s":"2026-10-13","e":"2026-10-16","n":"革命軍隊アイアンウォーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[800,716,675,633,595,524,523,496,464,448,447,446,445,444,418,378,377,356,326,307,306,305,308,309,201,145,132,130,238,239,240,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-16_1059","s":"2026-10-16","e":"2026-10-18","n":"超破壊大帝ドラゴンエンペラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[862,761,661,621,506,451,397,178,88,87,86,85,84,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-16_1070","s":"2026-10-16","e":"2026-10-21","n":"極ネコ祭","r":6470,"u":2600,"x":900,"g":0,"st":0,"p":[870,862,860,851,831,818,812,800,788,782,775,770,764,761,755,739,734,724,720,716,713,706,699,693,675,669,661,658,656,650,648,643,635,634,633,632,626,621,620,619,618,610,595,570,547,544,535,534,526,524,523,496,520,506,503,497,442,440,437,432,428,418,402,397,379,378,377,362,361,360,356,352,339,334,326,323,317,307,306,305,308,309,273,272,35,43,44,45,58,60,72,73,74,76,77,84,85,86,87,88,106,107,108,125,126,135,136,137,138,139,144,159,160,169,170,171,172,178,195,196,197,204,213,227,262,241,258,259,260,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-16_1082","s":"2026-10-16","e":"2026-10-26","n":"「るろうに剣心 -明治剣客浪漫譚-」コラボガチャ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[882,881,880,879,747,748,749,750,751,751,751,752,752,752,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-18_946","s":"2026-10-18","e":"2026-10-21","n":"超古代勇者ウルトラソウルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[770,693,634,526,452,323,204,139,138,137,136,135,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-21_1082","s":"2026-10-21","e":"2026-10-26","n":"「るろうに剣心 -明治剣客浪漫譚-」コラボガチャ","r":6970,"u":2500,"x":500,"g":1,"st":0,"p":[882,881,880,879,747,748,749,750,751,751,751,752,752,752,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-21_991","s":"2026-10-21","e":"2026-10-24","n":"究極降臨ギガントゼウス","r":6970,"u":2500,"x":500,"g":1,"st":0,"p":[812,724,643,535,494,440,317,273,272,260,259,258,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-24_947","s":"2026-10-24","e":"2026-10-26","n":"逆襲の英雄ダークヒーローズ","r":6970,"u":2500,"x":500,"g":1,"st":0,"p":[775,699,635,534,482,432,262,227,213,197,196,195,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-26_922","s":"2026-10-26","e":"2026-11-12","n":"ハロウィンガチャ","r":7000,"u":2500,"x":500,"g":0,"st":0,"p":[773,684,230,231,303,571,774,774,774,229,229,229,630,637,663,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-26_986","s":"2026-10-26","e":"2026-10-29","n":"伝説のネコルガ族","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[782,713,626,547,462,437,241,172,171,170,169,35,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-29_1021","s":"2026-10-29","e":"2026-11-01","n":"電脳学園ギャラクシーギャルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[831,734,648,620,450,503,352,160,108,107,106,77,76,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-10-29_861","s":"2026-10-29","e":"2026-11-01","n":"女王祭","r":6940,"u":2500,"x":500,"g":0,"st":0,"p":[449,450,451,452,456,462,464,479,482,494,545,144,497,620,634,213,272,683,303,688,715,331,645,662,613,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-01_1067","s":"2026-11-01","e":"2026-11-04","n":"超激ダイナマイツ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[870,764,669,618,520,456,428,144,60,58,45,44,43,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-01_1069","s":"2026-11-01","e":"2026-11-04","n":"超ネコ祭","r":6470,"u":2600,"x":900,"g":0,"st":0,"p":[870,862,851,838,831,818,812,800,782,780,775,770,764,761,755,734,732,724,720,716,713,699,693,691,675,669,661,656,650,648,643,642,635,634,633,632,626,621,620,619,618,595,586,570,547,535,534,530,526,524,523,496,520,506,503,497,440,437,432,428,418,402,397,381,378,377,362,361,360,356,352,339,326,323,319,317,307,306,305,308,309,273,272,270,35,43,44,45,58,60,72,73,74,76,77,84,85,86,87,88,106,107,108,125,126,135,136,137,138,139,144,159,160,169,170,171,172,178,195,196,197,204,213,227,262,241,258,259,260,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-04_1043","s":"2026-11-04","e":"2026-11-06","n":"戦国武神バサラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[851,755,650,619,449,497,339,159,126,125,74,73,72,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-06_1015","s":"2026-11-06","e":"2026-11-08","n":"絶命美少女ギャルズモンスターズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[825,726,683,608,545,524,523,496,448,447,446,445,444,378,377,359,358,337,336,335,201,145,132,130,238,239,240,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-08_1084","s":"2026-11-08","e":"2026-11-12","n":"超古代勇者ウルトラソウルズ","r":6970,"u":2500,"x":500,"g":1,"st":0,"p":[878,770,693,634,526,452,323,204,139,138,137,136,135,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-08_1087","s":"2026-11-08","e":"2030-01-01","n":"プラチナガチャ","r":0,"u":0,"x":10000,"g":0,"st":0,"p":[878,870,862,860,851,838,831,818,812,800,788,782,780,775,770,764,761,755,734,724,720,716,713,706,699,693,691,687,675,669,661,658,656,650,648,643,642,635,634,633,632,626,621,620,619,618,613,610,595,586,570,560,547,544,535,534,530,526,520,506,503,497,442,440,437,432,428,418,402,398,397,381,379,362,361,360,356,352,339,334,323,319,317,307,306,305,287,284,270,35,169,170,171,172,241,43,44,45,58,60,144,72,73,74,125,126,159,76,77,106,107,108,160,84,85,86,87,88,178,135,136,137,138,139,204,195,196,197,213,227,262,258,259,260,272,273],"perm":1},{"k":"2026-11-08_1088","s":"2026-11-08","e":"2030-01-01","n":"レジェンドガチャ","r":0,"u":0,"x":9500,"g":0,"st":0,"p":[878,870,862,860,851,838,831,818,812,800,788,782,780,775,770,764,761,755,739,734,732,724,720,716,713,706,699,693,691,687,675,669,661,658,656,650,648,643,642,635,634,633,632,626,621,620,619,618,613,610,595,587,586,494,482,479,464,462,456,452,451,450,449,570,560,547,544,535,534,530,526,520,506,503,497,442,440,437,432,428,418,402,398,397,381,379,362,361,360,356,352,339,334,323,319,317,307,306,305,287,284,270,35,169,170,171,172,241,43,44,45,58,60,144,72,73,74,125,126,159,76,77,106,107,108,160,84,85,86,87,88,178,135,136,137,138,139,204,195,196,197,213,227,262,258,259,260,272,273],"perm":2},{"k":"2026-11-08_922","s":"2026-11-08","e":"2026-11-12","n":"ハロウィンガチャ","r":7000,"u":2500,"x":500,"g":1,"st":0,"p":[773,684,230,231,303,571,774,774,774,229,229,229,630,637,663,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-10_1004","s":"2026-11-10","e":"2026-11-12","n":"大精霊エレメンタルピクシーズ","r":6970,"u":2500,"x":500,"g":1,"st":0,"p":[818,720,656,479,360,361,362,402,570,632,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-12_1059","s":"2026-11-12","e":"2026-11-16","n":"超破壊大帝ドラゴンエンペラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[862,761,661,621,506,451,397,178,88,87,86,85,84,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-12_1086","s":"2026-11-12","e":"2026-11-18","n":"極ネコ祭","r":6470,"u":2600,"x":900,"g":0,"st":0,"p":[878,870,862,860,851,831,818,812,800,788,782,775,770,764,761,755,739,734,724,720,716,713,706,699,693,675,669,661,658,656,650,648,643,635,634,633,632,626,621,620,619,618,610,595,570,547,544,535,534,526,524,523,496,520,506,503,497,442,440,437,432,428,418,402,397,379,378,377,362,361,360,356,352,339,334,326,323,317,307,306,305,308,309,273,272,35,43,44,45,58,60,72,73,74,76,77,84,85,86,87,88,106,107,108,125,126,135,136,137,138,139,144,159,160,169,170,171,172,178,195,196,197,204,213,227,262,241,258,259,260,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-12_979","s":"2026-11-12","e":"2026-11-14","n":"革命軍隊アイアンウォーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[800,716,675,633,595,524,523,496,464,448,447,446,445,444,418,378,377,356,326,307,306,305,308,309,201,145,132,130,238,239,240,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-14_991","s":"2026-11-14","e":"2026-11-16","n":"究極降臨ギガントゼウス","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[812,724,643,535,494,440,317,273,272,260,259,258,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-16_1021","s":"2026-11-16","e":"2026-11-20","n":"電脳学園ギャラクシーギャルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[831,734,648,620,450,503,352,160,108,107,106,77,76,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-16_947","s":"2026-11-16","e":"2026-11-18","n":"逆襲の英雄ダークヒーローズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[775,699,635,534,482,432,262,227,213,197,196,195,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-18_1091","s":"2026-11-18","e":"2026-11-20","n":"ウルトラ4セレクション","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[545,482,452,462,831,337,618,761,630,637,663,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-18_986","s":"2026-11-18","e":"2026-11-20","n":"伝説のネコルガ族","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[782,713,626,547,462,437,241,172,171,170,169,35,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-20_1004","s":"2026-11-20","e":"2026-11-23","n":"大精霊エレメンタルピクシーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[818,720,656,479,360,361,362,402,570,632,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-20_1067","s":"2026-11-20","e":"2026-11-23","n":"超激ダイナマイツ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[870,764,669,618,520,456,428,144,60,58,45,44,43,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-20_939","s":"2026-11-20","e":"2026-11-22","n":"バスターズ祭","r":6800,"u":2500,"x":700,"g":0,"st":0,"p":[60,76,84,85,107,108,136,144,197,287,44,73,195,241,259,437,520,560,43,77,87,88,106,125,137,213,284,306,534,621,58,139,171,262,317,359,398,716,648,650,656,661,669,675,683,687,130,132,145,201,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-22_1092","s":"2026-11-22","e":"2026-11-24","n":"ミラクル4セレクション","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[464,451,450,456,138,159,812,716,655,689,695,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-23_1015","s":"2026-11-23","e":"2026-11-25","n":"絶命美少女ギャルズモンスターズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[825,726,683,608,545,524,523,496,448,447,446,445,444,378,377,359,358,337,336,335,201,145,132,130,238,239,240,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-23_1043","s":"2026-11-23","e":"2026-11-27","n":"戦国武神バサラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[851,755,650,619,449,497,339,159,126,125,74,73,72,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-24_1093","s":"2026-11-24","e":"2026-11-26","n":"エクセレント4セレクション","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[479,449,494,107,432,851,497,646,668,685,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-25_1059","s":"2026-11-25","e":"2026-11-27","n":"超破壊大帝ドラゴンエンペラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[862,761,661,621,506,451,397,178,88,87,86,85,84,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-26_1089","s":"2026-11-26","e":"2026-12-01","n":"超選抜祭","r":7000,"u":2500,"x":500,"g":0,"st":0,"p":[755,171,77,570,520,85,770,699,643,675,825,887,436,521,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-27_1083","s":"2026-11-27","e":"2026-12-01","n":"超古代勇者ウルトラソウルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[878,770,693,634,526,452,323,204,139,138,137,136,135,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-27_979","s":"2026-11-27","e":"2026-11-29","n":"革命軍隊アイアンウォーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[800,716,675,633,595,524,523,496,464,448,447,446,445,444,418,378,377,356,326,307,306,305,308,309,201,145,132,130,238,239,240,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-11-29_1021","s":"2026-11-29","e":"2026-12-01","n":"電脳学園ギャラクシーギャルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[831,734,648,620,450,503,352,160,108,107,106,77,76,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-01_1085","s":"2026-12-01","e":"2026-12-07","n":"超ネコ祭","r":6470,"u":2600,"x":900,"g":0,"st":0,"p":[878,870,862,851,838,831,818,812,800,782,780,775,770,764,761,755,734,732,724,720,716,713,699,693,691,675,669,661,656,650,648,643,642,635,634,633,632,626,621,620,619,618,595,586,570,547,535,534,530,526,524,523,496,520,506,503,497,440,437,432,428,418,402,397,381,378,377,362,361,360,356,352,339,326,323,319,317,307,306,305,308,309,273,272,270,35,43,44,45,58,60,72,73,74,76,77,84,85,86,87,88,106,107,108,125,126,135,136,137,138,139,144,159,160,169,170,171,172,178,195,196,197,204,213,227,262,241,258,259,260,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-01_986","s":"2026-12-01","e":"2026-12-04","n":"伝説のネコルガ族","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[782,713,626,547,462,437,241,172,171,170,169,35,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-01_991","s":"2026-12-01","e":"2026-12-04","n":"究極降臨ギガントゼウス","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[812,724,643,535,494,440,317,273,272,260,259,258,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-04_1015","s":"2026-12-04","e":"2026-12-07","n":"絶命美少女ギャルズモンスターズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[825,726,683,608,545,524,523,496,448,447,446,445,444,378,377,359,358,337,336,335,201,145,132,130,238,239,240,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-04_1067","s":"2026-12-04","e":"2026-12-07","n":"超激ダイナマイツ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[870,764,669,618,520,456,428,144,60,58,45,44,43,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-07_1004","s":"2026-12-07","e":"2026-12-10","n":"大精霊エレメンタルピクシーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[818,720,656,479,360,361,362,402,570,632,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-07_1091","s":"2026-12-07","e":"2026-12-09","n":"ウルトラ4セレクション","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[545,482,452,462,831,337,618,761,630,637,663,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-07_947","s":"2026-12-07","e":"2026-12-11","n":"逆襲の英雄ダークヒーローズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[775,699,635,534,482,432,262,227,213,197,196,195,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-09_1092","s":"2026-12-09","e":"2026-12-11","n":"ミラクル4セレクション","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[464,451,450,456,138,159,812,716,655,689,695,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-10_1090","s":"2026-12-10","e":"2026-12-16","n":"極選抜祭","r":7000,"u":2500,"x":500,"g":0,"st":0,"p":[619,713,160,361,764,862,139,197,258,418,359,544,485,521,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-10_1092","s":"2026-12-10","e":"2026-12-11","n":"ミラクル4セレクション","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[464,451,450,456,138,159,812,716,655,689,695,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-10_947","s":"2026-12-10","e":"2026-12-11","n":"逆襲の英雄ダークヒーローズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[775,699,635,534,482,432,262,227,213,197,196,195,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-11_1059","s":"2026-12-11","e":"2026-12-14","n":"超破壊大帝ドラゴンエンペラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[862,761,661,621,506,451,397,178,88,87,86,85,84,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-14_1043","s":"2026-12-14","e":"2026-12-17","n":"戦国武神バサラーズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[851,755,650,619,449,497,339,159,126,125,74,73,72,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-14_940","s":"2026-12-14","e":"2026-12-28","n":"クリスマスギャルズ","r":7000,"u":2500,"x":500,"g":0,"st":0,"p":[778,242,243,244,311,527,585,688,655,689,695,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-16_1093","s":"2026-12-16","e":"2026-12-19","n":"エクセレント4セレクション","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[479,449,494,107,432,851,497,646,668,685,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-17_1083","s":"2026-12-17","e":"2026-12-19","n":"超古代勇者ウルトラソウルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[878,770,693,634,526,452,323,204,139,138,137,136,135,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-19_1021","s":"2026-12-19","e":"2026-12-21","n":"電脳学園ギャラクシーギャルズ","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[831,734,648,620,450,503,352,160,108,107,106,77,76,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-19_1086","s":"2026-12-19","e":"2026-12-25","n":"極ネコ祭","r":6470,"u":2600,"x":900,"g":0,"st":0,"p":[878,870,862,860,851,831,818,812,800,788,782,775,770,764,761,755,739,734,724,720,716,713,706,699,693,675,669,661,658,656,650,648,643,635,634,633,632,626,621,620,619,618,610,595,570,547,544,535,534,526,524,523,496,520,506,503,497,442,440,437,432,428,418,402,397,379,378,377,362,361,360,356,352,339,334,326,323,317,307,306,305,308,309,273,272,35,43,44,45,58,60,72,73,74,76,77,84,85,86,87,88,106,107,108,125,126,135,136,137,138,139,144,159,160,169,170,171,172,178,195,196,197,204,213,227,262,241,258,259,260,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-21_991","s":"2026-12-21","e":"2026-12-23","n":"究極降臨ギガントゼウス","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[812,724,643,535,494,440,317,273,272,260,259,258,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]},{"k":"2026-12-23_986","s":"2026-12-23","e":"2026-12-25","n":"伝説のネコルガ族","r":6970,"u":2500,"x":500,"g":0,"st":0,"p":[782,713,626,547,462,437,241,172,171,170,169,35,448,447,446,445,444,201,145,132,130,238,239,240,524,523,496,378,377,326,308,309,200,199,198,154,153,152,151,150,149,148,147,146,62,59,57,56,53,52,51,50,49,48,47,42,41,40,39,38,37,36,34,33,32,31]}],"cats":{"31":[3,"ネコぼさつ"],"32":[3,"ネコ番長"],"33":[3,"ネコザイル"],"34":[3,"ねこタツ"],"35":[4,"ネコルガ"],"36":[3,"オタネコ"],"37":[3,"ネコスイマー"],"38":[2,"ネコホッピング"],"39":[2,"ネコ車輪"],"40":[3,"ネコリンゴ"],"41":[3,"ネコバスたぶ"],"42":[2,"ネコエステ"],"43":[4,"ネコアイス"],"44":[4,"ネコマシン"],"45":[4,"鬼にゃんま"],"47":[2,"ねこジュラ"],"48":[2,"ねこファイター"],"49":[2,"ねこ海賊"],"50":[2,"ねこ泥棒"],"51":[2,"ねこ僧侶"],"52":[2,"ねこ占い師"],"53":[2,"ネコシャーマン"],"56":[2,"ネコ魔女"],"57":[2,"ネコアーチャー"],"58":[4,"ネコシュバリエ"],"59":[2,"ネコ魔剣士"],"60":[4,"ねこベビー"],"62":[3,"ねこ寿司"],"72":[4,"真田幸村"],"73":[4,"前田慶次"],"74":[4,"織田信長"],"76":[4,"風神のウィンディ"],"77":[4,"雷神のサンディア"],"84":[4,"地龍ソドム"],"85":[4,"聖龍メギドラ"],"86":[4,"竜騎士バルス"],"87":[4,"神龍かむくら"],"88":[4,"竜戦機ライデン"],"106":[4,"猿帝のクウ"],"107":[4,"召し豚のカイ"],"108":[4,"宝杖のカッパーマイン"],"125":[4,"伊達政宗"],"126":[4,"武田信玄"],"130":[3,"金ネコ"],"132":[3,"ねねこ"],"135":[4,"うらしまタロウ"],"136":[4,"ツルの恩返し"],"137":[4,"ももたろう"],"138":[4,"かさじぞう"],"139":[4,"かぐやひめ"],"144":[4,"ねこナース"],"145":[3,"にゃんこ城Mini"],"146":[2,"ねこガンマン"],"147":[2,"たけうまねこ"],"148":[2,"ブリキネコ"],"149":[2,"ねこロッカー"],"150":[2,"ねこ人魚"],"151":[3,"窓辺の乙女ネコ"],"152":[3,"ネコバーベル"],"153":[3,"ネコスケート"],"154":[3,"ネコトースター"],"159":[4,"上杉謙信"],"160":[4,"冥界のカリファ"],"169":[4,"アシルガ"],"170":[4,"クビルガ"],"171":[4,"テコルガ"],"172":[4,"バララガ"],"178":[4,"覇龍ディオラムス"],"195":[4,"アキラ"],"196":[4,"西園寺メカ子"],"197":[4,"キャットマンダディ"],"198":[2,"サイキックネコ"],"199":[2,"ねこ陰陽師"],"200":[3,"ネコサーファー"],"201":[3,"メタルネコ"],"204":[4,"カチカチヤマンズ"],"213":[4,"ホワイトラビット"],"227":[4,"呪術師デスピエロ"],"229":[3,"ハロウィンねねこ"],"230":[4,"ウィンディスイート"],"231":[4,"デビルサンディア"],"238":[3,"おかめはちもくネコ"],"239":[3,"ボンボンネコ"],"240":[3,"見習いスニャイパー"],"241":[4,"トゲルガ"],"242":[4,"雪だるまのスノーカイ"],"243":[4,"サンタのメリークウ"],"244":[4,"聖夜のシスターカッパー"],"258":[4,"天空神ゼウス"],"259":[4,"守護神アヌビス"],"260":[4,"美女神アフロディーテ"],"262":[4,"天誅ハヤブサ"],"270":[4,"幼獣ガオ"],"272":[4,"太陽神アマテラス"],"273":[4,"繁栄神ガネーシャ"],"284":[4,"猫飯拳パイパイ"],"287":[4,"閃雷機兵レイ"],"303":[4,"ネコアイスゴースト"],"305":[4,"帝国陸軍カタパルズ"],"306":[4,"古代軍船ガレーズ"],"307":[4,"飛空襲撃ボンバーズ"],"308":[3,"ネコジャンパー"],"309":[2,"ネコバサミ"],"311":[4,"ネコナースキャンドル"],"317":[4,"海王神ポセイドン"],"319":[4,"巫女姫ミタマ"],"323":[4,"さるかに合戦"],"326":[2,"ネコボクサー"],"331":[4,"上杉謙信・春"],"334":[4,"黒獣ガオウ"],"335":[4,"狐娘ヒメユリ"],"336":[4,"人魚娘ルリィ"],"337":[4,"ミイラ娘レイカ"],"339":[4,"今川義元"],"352":[4,"双掌星のシシル＆コマリ"],"356":[4,"観測兵器ガリレオ"],"358":[4,"狼娘ディル"],"359":[4,"ゾンビ娘ヴェルヴェーヌ"],"360":[4,"火の精霊メララ"],"361":[4,"水の精霊ミズリィ"],"362":[4,"風の精霊エアル"],"377":[2,"ネコ探査機"],"378":[3,"ネコフェンシング"],"379":[4,"黒無垢のミタマ"],"381":[4,"幼傑ダルターニャ"],"397":[4,"古龍ガングリオン"],"398":[4,"風隼さくら"],"402":[4,"雷の精霊ボルト"],"418":[4,"温泉天国テルマエ"],"428":[4,"ネコクエスト"],"432":[4,"亡者探偵ヴィグラー"],"436":[4,"ちびネコヴァルキリー"],"437":[4,"ノビルガ"],"440":[4,"時空神クロノス"],"442":[4,"影傑ダークダルターニャ"],"444":[3,"戦隊ドリラ"],"445":[3,"戦隊ウチコンガ"],"446":[3,"戦隊チョキンドス"],"447":[3,"戦隊ショベリン"],"448":[3,"戦隊チャッソ"],"449":[5,"宮本武蔵"],"450":[5,"聖会長ジャンヌダルク"],"451":[5,"天城龍バベル"],"452":[5,"うしわか丸"],"456":[5,"ワンダー・モモコ"],"462":[5,"レジェルガ"],"464":[5,"終末兵器ムー"],"479":[5,"幻の精霊ルミナ"],"482":[5,"超越科学者ヘヴン博士"],"485":[4,"黒ちびネコヴァルキリー"],"494":[5,"創造神ガイア"],"496":[2,"ネコマタドール"],"497":[4,"成田甲斐"],"503":[4,"英雄令嬢メルシュ"],"506":[4,"角龍グラディオス"],"520":[4,"ラスヴォース"],"521":[3,"ネコ七福神"],"523":[3,"泉のネコ女神"],"524":[2,"ネコ武闘家"],"526":[4,"きんたろう"],"527":[4,"冬天使のシシル＆コマリ"],"530":[4,"厄災の子キャスリィ"],"534":[4,"マッドシューター・サキ"],"535":[4,"冥界神ハデス"],"544":[4,"禍根の魔女キャスリィ"],"545":[5,"京坂七穂"],"547":[4,"オイルガ"],"560":[4,"地獄警官エマ"],"570":[4,"石の精霊ゴロー"],"571":[4,"竜騎士スカルバルス"],"585":[4,"前田サンタ慶次"],"586":[4,"幼獣ガル"],"587":[5,"ネコ王子"],"595":[4,"空中商会コロンブス"],"608":[4,"冒険家カンナ"],"610":[4,"黒獣ガルディアン"],"613":[4,"ネコ王女"],"618":[4,"召喚少年サトル"],"619":[4,"天草四郎"],"620":[4,"妖賢女リリン"],"621":[4,"邪龍ヘヴィジャーク"],"626":[4,"オコルガ"],"630":[3,"洗脳されしネコ"],"632":[4,"闇の精霊ヤミィ"],"633":[4,"超竜戦機デス・トロイ"],"634":[4,"舌切りすずめ"],"635":[4,"白騎士キュクロプス"],"637":[3,"洗脳されしタンクネコ"],"642":[4,"踊り子イズ"],"643":[4,"堕天神ルシファー"],"645":[4,"白い恋人メカ子"],"646":[3,"洗脳されしバトルネコ"],"648":[4,"狩猟娘テルン"],"650":[4,"服部半蔵"],"655":[3,"洗脳されしキモネコ"],"656":[4,"氷の精霊フリズ"],"658":[4,"悲嘆の踊り子イズ"],"661":[4,"海龍ダライアサン"],"662":[4,"祝福神クロノス"],"663":[3,"洗脳されしウシネコ"],"668":[3,"洗脳されしネコノトリ"],"669":[4,"ネコ天狗"],"675":[4,"周遊芸団カルーセルズ"],"683":[4,"女神ベガ"],"684":[4,"伯爵・真田幸村"],"685":[3,"洗脳されしネコフィッシュ"],"687":[4,"光の女神シリウス"],"688":[4,"トナカイ娘テルン"],"689":[3,"洗脳されしネコトカゲ"],"691":[4,"運命の子フォノ"],"693":[4,"いっすん法師"],"695":[3,"洗脳されし巨神ネコ"],"699":[4,"サンダージャック"],"706":[4,"非命の王フォノウ"],"713":[4,"カオルガ"],"715":[4,"波打ち際の冒険家カンナ"],"716":[4,"建築兵団スフィンクス"],"720":[4,"鉄の精霊カッチン"],"724":[4,"光翼神イシス"],"726":[4,"忍者娘トモエ"],"732":[5,"暁のイザナギ"],"734":[4,"鉄籠のペガサ"],"739":[5,"宵のイザナミ"],"747":[4,"緋村剣心"],"748":[4,"相楽左之助"],"749":[4,"四乃森蒼紫"],"750":[4,"斎藤一"],"751":[3,"ちび薫"],"752":[3,"ちび弥彦"],"755":[4,"明智光秀"],"761":[4,"砲龍ガンドロス"],"764":[4,"ネコダイナザウルス"],"770":[4,"花咲かじいさん"],"773":[4,"パンプキンソドム"],"774":[3,"スモウ・ザ・ミイラ"],"775":[4,"特命機動アクセル"],"778":[4,"冬将軍・成田甲斐"],"780":[4,"幼天女ルーナ"],"782":[4,"マモルガ"],"788":[4,"冥護の天女ルナーシャ"],"800":[4,"曲射砲台ランチャーズ"],"812":[4,"韋駄天スカンダ"],"818":[4,"樹の精霊コモリ"],"825":[4,"魔導師シドミ"],"831":[4,"獅子番長ラクレス"],"838":[4,"幼騎士ルーノ"],"851":[4,"風魔小太郎"],"860":[4,"孤月の騎士ルーノス"],"862":[4,"嵐竜機ヴォルネード"],"870":[4,"鉄腕！東雲寺あかね"],"874":[4,"ロックこねこ"],"878":[4,"いなばの白うさぎ"],"879":[4,"悠久山安慈"],"880":[4,"瀬田宗次郎"],"881":[4,"志々雄真実"],"882":[5,"比古清十郎"],"887":[4,"悠久の冒険者エターニス"]},"checked":"2026-12-20","changed":"2026-12-19"}</script><script type="application/json" id="macros">{"m":{"tab1":{"dur":781,"ops":[{"timing":662,"operationId":"PutMultiTouch","points":[{"id":1,"x":2004,"y":1536,"state":1}]},{"timing":670,"operationId":"PutMultiTouch","points":[]},{"timing":774,"operationId":"PutMultiTouch","points":[{"id":1,"x":2004,"y":1536,"state":0}]},{"timing":781,"operationId":"PutMultiTouch","points":[]}]},"tab2":{"dur":1078,"ops":[{"timing":947,"operationId":"PutMultiTouch","points":[{"id":1,"x":5796,"y":1476,"state":1}]},{"timing":950,"operationId":"PutMultiTouch","points":[]},{"timing":1075,"operationId":"PutMultiTouch","points":[{"id":1,"x":5796,"y":1476,"state":0}]},{"timing":1078,"operationId":"PutMultiTouch","points":[]}]},"tab3":{"dur":1093,"ops":[{"timing":978,"operationId":"PutMultiTouch","points":[{"id":1,"x":9804,"y":1584,"state":1}]},{"timing":982,"operationId":"PutMultiTouch","points":[]},{"timing":1091,"operationId":"PutMultiTouch","points":[{"id":1,"x":9804,"y":1584,"state":0}]},{"timing":1093,"operationId":"PutMultiTouch","points":[]}]},"tab4":{"dur":1302,"ops":[{"timing":1176,"operationId":"PutMultiTouch","points":[{"id":1,"x":13332,"y":1584,"state":1}]},{"timing":1182,"operationId":"PutMultiTouch","points":[]},{"timing":1295,"operationId":"PutMultiTouch","points":[{"id":1,"x":13332,"y":1584,"state":0}]},{"timing":1302,"operationId":"PutMultiTouch","points":[]}]},"rare":{"dur":9796,"ops":[{"timing":1353,"operationId":"PutMultiTouch","points":[{"id":1,"x":12492,"y":9144,"state":1}]},{"timing":1355,"operationId":"PutMultiTouch","points":[]},{"timing":1384,"operationId":"PutMultiTouch","points":[{"id":1,"x":12492,"y":9144,"state":0}]},{"timing":1387,"operationId":"PutMultiTouch","points":[]},{"timing":7189,"operationId":"PutMultiTouch","points":[{"id":1,"x":13547,"y":8748,"state":1}]},{"timing":7195,"operationId":"PutMultiTouch","points":[]},{"timing":7301,"operationId":"PutMultiTouch","points":[{"id":1,"x":13547,"y":8748,"state":0}]},{"timing":7307,"operationId":"PutMultiTouch","points":[]},{"timing":8314,"operationId":"PutMultiTouch","points":[{"id":1,"x":15624,"y":8940,"state":1}]},{"timing":8315,"operationId":"PutMultiTouch","points":[]},{"timing":8396,"operationId":"PutMultiTouch","points":[{"id":1,"x":15624,"y":8940,"state":0}]},{"timing":8399,"operationId":"PutMultiTouch","points":[]},{"timing":9686,"operationId":"PutMultiTouch","points":[{"id":1,"x":12900,"y":7091,"state":1}]},{"timing":9691,"operationId":"PutMultiTouch","points":[]},{"timing":9791,"operationId":"PutMultiTouch","points":[{"id":1,"x":12900,"y":7091,"state":0}]},{"timing":9796,"operationId":"PutMultiTouch","points":[]}]},"legpla":{"dur":10104,"ops":[{"timing":1214,"operationId":"PutMultiTouch","points":[{"id":1,"x":16848,"y":9048,"state":1}]},{"timing":1217,"operationId":"PutMultiTouch","points":[]},{"timing":1318,"operationId":"PutMultiTouch","points":[{"id":1,"x":16848,"y":9048,"state":0}]},{"timing":1321,"operationId":"PutMultiTouch","points":[]},{"timing":7401,"operationId":"PutMultiTouch","points":[{"id":1,"x":15684,"y":8484,"state":1}]},{"timing":7409,"operationId":"PutMultiTouch","points":[]},{"timing":7415,"operationId":"PutMultiTouch","points":[{"id":1,"x":15684,"y":8544,"state":1}]},{"timing":7416,"operationId":"PutMultiTouch","points":[]},{"timing":7423,"operationId":"PutMultiTouch","points":[{"id":1,"x":15684,"y":8556,"state":1}]},{"timing":7425,"operationId":"PutMultiTouch","points":[]},{"timing":7430,"operationId":"PutMultiTouch","points":[{"id":1,"x":15672,"y":8568,"state":1}]},{"timing":7433,"operationId":"PutMultiTouch","points":[]},{"timing":7530,"operationId":"PutMultiTouch","points":[{"id":1,"x":15672,"y":8568,"state":0}]},{"timing":7537,"operationId":"PutMultiTouch","points":[]},{"timing":8744,"operationId":"PutMultiTouch","points":[{"id":1,"x":15480,"y":9120,"state":1}]},{"timing":8744,"operationId":"PutMultiTouch","points":[]},{"timing":8841,"operationId":"PutMultiTouch","points":[{"id":1,"x":15480,"y":9120,"state":0}]},{"timing":8846,"operationId":"PutMultiTouch","points":[]},{"timing":9974,"operationId":"PutMultiTouch","points":[{"id":1,"x":13224,"y":7175,"state":1}]},{"timing":9976,"operationId":"PutMultiTouch","points":[]},{"timing":9980,"operationId":"PutMultiTouch","points":[{"id":1,"x":13224,"y":7188,"state":1}]},{"timing":9985,"operationId":"PutMultiTouch","points":[]},{"timing":10102,"operationId":"PutMultiTouch","points":[{"id":1,"x":13224,"y":7188,"state":0}]},{"timing":10104,"operationId":"PutMultiTouch","points":[]}]},"store":{"dur":8645,"ops":[{"timing":1656,"operationId":"PutMultiTouch","points":[{"id":1,"x":2832,"y":8868,"state":1}]},{"timing":1661,"operationId":"PutMultiTouch","points":[]},{"timing":1725,"operationId":"PutMultiTouch","points":[{"id":1,"x":2832,"y":8868,"state":0}]},{"timing":1726,"operationId":"PutMultiTouch","points":[]},{"timing":3952,"operationId":"PutMultiTouch","points":[{"id":1,"x":7392,"y":10212,"state":1}]},{"timing":3958,"operationId":"PutMultiTouch","points":[]},{"timing":4065,"operationId":"PutMultiTouch","points":[{"id":1,"x":7392,"y":10212,"state":0}]},{"timing":4070,"operationId":"PutMultiTouch","points":[]},{"timing":5040,"operationId":"PutMultiTouch","points":[{"id":1,"x":7884,"y":6815,"state":1}]},{"timing":5045,"operationId":"PutMultiTouch","points":[]},{"timing":5145,"operationId":"PutMultiTouch","points":[{"id":1,"x":7884,"y":6815,"state":0}]},{"timing":5149,"operationId":"PutMultiTouch","points":[]},{"timing":6022,"operationId":"PutMultiTouch","points":[{"id":1,"x":8028,"y":6899,"state":1}]},{"timing":6030,"operationId":"PutMultiTouch","points":[]},{"timing":6134,"operationId":"PutMultiTouch","points":[{"id":1,"x":8028,"y":6899,"state":0}]},{"timing":6142,"operationId":"PutMultiTouch","points":[]},{"timing":7335,"operationId":"PutMultiTouch","points":[{"id":1,"x":13188,"y":6936,"state":1}]},{"timing":7341,"operationId":"PutMultiTouch","points":[]},{"timing":7417,"operationId":"PutMultiTouch","points":[{"id":1,"x":13188,"y":6936,"state":0}]},{"timing":7421,"operationId":"PutMultiTouch","points":[]},{"timing":8534,"operationId":"PutMultiTouch","points":[{"id":1,"x":936,"y":10104,"state":1}]},{"timing":8542,"operationId":"PutMultiTouch","points":[]},{"timing":8639,"operationId":"PutMultiTouch","points":[{"id":1,"x":936,"y":10104,"state":0}]},{"timing":8645,"operationId":"PutMultiTouch","points":[]}]},"swP":{"dur":1340,"ops":[{"timing":1253,"operationId":"PutMultiTouch","points":[{"id":1,"x":18576,"y":4548,"state":1}]},{"timing":1260,"operationId":"PutMultiTouch","points":[]},{"timing":1335,"operationId":"PutMultiTouch","points":[{"id":1,"x":18576,"y":4548,"state":0}]},{"timing":1340,"operationId":"PutMultiTouch","points":[]}]},"swL":{"dur":1368,"ops":[{"timing":1265,"operationId":"PutMultiTouch","points":[{"id":1,"x":408,"y":4452,"state":1}]},{"timing":1271,"operationId":"PutMultiTouch","points":[]},{"timing":1362,"operationId":"PutMultiTouch","points":[{"id":1,"x":408,"y":4452,"state":0}]},{"timing":1368,"operationId":"PutMultiTouch","points":[]}]}},"info":{"loopType":0,"loopTimes":1,"circleDuration":11486,"loopInterval":0,"loopDuration":0,"accelerateTimes":1,"accelerateTimesEx":1,"recordName":"","createTime":"2026-12-19 15:05:17","playOnBoot":false,"rebootTiming":0,"closeTiming":0,"resolutionWidth":1600,"resolutionHeight":900,"randomTouch":false,"shortkey":0,"modifyKey":0}}</script>
+
+<script>
+
+// Battle Cats gacha seed logic (xorshift32). Independent port, checked against battle-cats-rolls (Apache-2.0).
+function adv(s) {
+  s = (s ^ (s << 13)) >>> 0;
+  s = (s ^ (s >>> 17)) >>> 0;
+  s = (s ^ (s << 15)) >>> 0;
+  return s;
+}
+function retreat(s) {
+  s = (s ^ (s << 15)) >>> 0;
+  s = (s ^ (s << 30)) >>> 0;
+  s = (s ^ (s >>> 17)) >>> 0;
+  s = (s ^ (s << 13)) >>> 0;
+  s = (s ^ (s << 26)) >>> 0;
+  return s;
+}
+function makePool(cats, ids, ev) {
+  const slots = { 2: [], 3: [], 4: [], 5: [] };
+  for (const id of ids) {
+    const c = cats[id];
+    if (c && slots[c[0]]) slots[c[0]].push(id);
+  }
+  return { slots, rare: ev.r, supa: ev.u, uber: ev.x };
+}
+function digRarity(p, score) {
+  const a = p.rare, b = a + p.supa, c = b + p.uber;
+  return score < a ? 2 : score < b ? 3 : score < c ? 4 : 5;
+}
+function nextIndex(track, steps) { return Math.floor((track + steps) / 2) + 1; }
+function nextTrack(track, steps) { return ((track + steps - 1) ^ 1) & 1; }
+
+function newCell(pool, rar, slotSeed, extra) {
+  const s = pool.slots[rar];
+  if (!s.length) return Object.assign({ id: -1, rar, slot: null, slotSeed }, extra);
+  const slot = slotSeed % s.length;
+  return Object.assign({ id: s[slot], rar, slot, slotSeed }, extra);
+}
+function reroll(pool, cat) {
+  const rs = pool.slots[cat.rar].slice();
+  let ns = cat.slotSeed, slot = cat.slot, id = null, steps = null;
+  const limit = rs.filter(x => x === cat.id).length;
+  for (let k = 1; k <= limit; k++) {
+    ns = adv(ns);
+    rs.splice(slot, 1);
+    if (!rs.length) break;
+    slot = ns % rs.length;
+    id = rs[slot];
+    if (id !== cat.id) { steps = k; break; }
+  }
+  return { id, rar: cat.rar, slot, slotSeed: ns, score: cat.score, seq: cat.seq, track: cat.track, steps, extra: (cat.extra || '') + 'R', next: null, rerolled: null };
+}
+function duped(c, last) { return !!last && c.rar === 2 && c.id === last.id && c.id > 0; }
+function fillLinks(pool, c, last) {
+  if (duped(c, last)) {
+    if (!c.rerolled) c.rerolled = reroll(pool, c);
+    last.next = c.rerolled;
+  } else if (last) {
+    last.next = c;
+  }
+}
+function label(c) { return c.seq + 'AB'[c.track] + (c.extra || ''); }
+
+// Returns { cells: rows of [A,B], chain: cells you actually get by pulling one after another }
+function compute(pool, seed0, n, lastId) {
+  let seed = adv(seed0);
+  const cells = [];
+  let lastBoth = [lastId ? { id: lastId, next: null } : null, null];
+  const lastCell = lastBoth[0];
+  for (let seq = 1; seq <= n; seq++) {
+    const aSeed = seed; seed = adv(seed);
+    const bSeed = seed;
+    const aSlot = seed; seed = adv(seed);
+    const bSlot = seed;
+    const as = aSeed % 10000, bs = bSeed % 10000;
+    const a = newCell(pool, digRarity(pool, as), aSlot, { score: as, seq, track: 0, extra: '', next: null, rerolled: null });
+    const b = newCell(pool, digRarity(pool, bs), bSlot, { score: bs, seq, track: 1, extra: '', next: null, rerolled: null });
+    fillLinks(pool, a, lastBoth[0]);
+    fillLinks(pool, b, lastBoth[1]);
+    lastBoth = [a, b];
+    cells.push([a, b]);
+  }
+  cells.forEach((row, i) => row.forEach((c, t) => {
+    const r = c.rerolled;
+    if (!r || r.steps == null) return;
+    r.nextIndex = i + nextIndex(t, r.steps);
+    r.nextTrack = nextTrack(t, r.steps);
+    const nc = cells[r.nextIndex] && cells[r.nextIndex][r.nextTrack];
+    if (nc) fillLinks(pool, nc, r);
+  }));
+  if (lastCell && cells[0]) fillLinks(pool, cells[0][0], lastCell);
+  const chain = [];
+  let cur = lastCell ? lastCell.next : (cells[0] && cells[0][0]);
+  while (cur && chain.length < n + 5) { cur.pull = chain.length + 1; chain.push(cur); cur = cur.next; }
+  return { cells, chain };
+}
+
+
+/* ---------- 1回引いたときの進み方 ---------- */
+function pullOnce(pool, seed, lastId) {
+  const x1 = adv(seed), x2 = adv(x1);
+  const rar = digRarity(pool, x1 % 10000);
+  const cell = newCell(pool, rar, x2, { score: x1 % 10000, seq: 1, track: 0, extra: '', next: null, rerolled: null });
+  let id = cell.id, k = 0;
+  if (cell.id > 0 && rar === 2 && lastId > 0 && cell.id === lastId) {
+    const r = reroll(pool, cell);
+    if (r.steps != null) { id = r.id; k = r.steps; }
+  }
+  let s = seed;
+  for (let i = 0; i < 2 + k; i++) s = adv(s);
+  return { id: id, rar: rar, seed: s, k: k };
+}
+
+/* ---------- ルート探索（複数ガチャをまたいで、狙いのキャラを最少枚数で） ---------- */
+function routeSearch(P) {
+  const banners = P.banners, targets = P.targets, budget = P.budget;
+  const T = targets.length;
+  const big = T > 30;
+  const BIT = []; for (let i = 0; i < T; i++) BIT.push(big ? (1n << BigInt(i)) : Math.pow(2, i));
+  const small = T <= 20, M = small ? Math.pow(2, T) : 0;
+  const ZERO = big ? 0n : 0;
+  function hasBit(m, i) { return big ? (m & BIT[i]) !== 0n : Math.floor(m / BIT[i]) % 2 === 1; }
+  function addBit(m, i) { return big ? (m | BIT[i]) : m + BIT[i]; }
+  const tIdx = {}; targets.forEach((id, i) => tIdx[id] = i);
+  const total = budget.r + budget.p + budget.l;
+  const LEN = Math.min(total, 600) * 5 + 60;
+  const st = new Array(LEN + 4);
+  let x = P.seed;
+  for (let i = 0; i < st.length; i++) { x = adv(x); st[i] = x; }
+  const wc = P.mode === 'save' ? { r: 1, p: 20, l: 20 } : { r: 1, p: 1, l: 1 };
+  const vc = new Map();
+  function valOf(m) {
+    let v = vc.get(m);
+    if (v === undefined) { v = 0; for (let i = 0; i < T; i++) if (hasBit(m, i)) v += P.weights[i]; vc.set(m, v); }
+    return v;
+  }
+  const BEAM = T > 30 ? 2000 : T > 8 ? 3000 : 0;
+
+  const baseCache = banners.map(() => new Map());
+  function outcome(bi, q, lastKey) {
+    const pool = banners[bi].pool;
+    let b = baseCache[bi].get(q);
+    if (!b) {
+      const sc = st[q] % 10000, rar = digRarity(pool, sc);
+      const cell = newCell(pool, rar, st[q + 1], { score: sc, seq: 1, track: 0, extra: '', next: null, rerolled: null });
+      b = { id: cell.id, rar: rar, nq: q + 2, cell: cell, dupe: null };
+      baseCache[bi].set(q, b);
+    }
+    if (b.rar === 2 && b.id > 0 && b.id === lastKey) {
+      if (!b.dupe) {
+        const r = reroll(pool, b.cell);
+        b.dupe = r.steps == null ? { bad: true } : { id: r.id, rar: 2, nq: q + 2 + r.steps };
+      }
+      return b.dupe.bad ? null : b.dupe;
+    }
+    return b;
+  }
+
+  const layers = new Array(LEN);
+  for (let i = 0; i < LEN; i++) layers[i] = new Map();
+  function insert(q, lk, m, e) {
+    const mp = layers[q], key = small ? lk * M + m : lk + '_' + m;
+    const g = mp.get(key);
+    if (!g) { mp.set(key, { m: m, lk: lk, arr: [e] }); return; }
+    const arr = g.arr;
+    for (let i = 0; i < arr.length; i++) {
+      const o = arr[i];
+      if (o.r <= e.r && o.p <= e.p && o.l <= e.l) return;
+    }
+    for (let i = arr.length - 1; i >= 0; i--) {
+      const o = arr[i];
+      if (e.r <= o.r && e.p <= o.p && e.l <= o.l) arr.splice(i, 1);
+    }
+    arr.push(e);
+  }
+  insert(0, P.lastKey || 0, ZERO, { r: 0, p: 0, l: 0, prev: null, step: null });
+
+  let best = null, bestVal = -1, bestCost = 0, bestQ = 0, visited = 0;
+  for (let q = 0; q < LEN; q++) {
+    const mp = layers[q];
+    if (!mp.size) continue;
+    let list = [];
+    mp.forEach(function (g) { list.push(g); });
+    if (BEAM) {
+      let cnt = 0;
+      list.forEach(function (g) { cnt += g.arr.length; });
+      if (cnt > BEAM) {
+        const flat = [];
+        list.forEach(function (g) { const v = valOf(g.m); g.arr.forEach(function (e) { flat.push([g, e, v, wc.r * e.r + wc.p * e.p + wc.l * e.l]); }); });
+        flat.sort(function (a, b) { return b[2] - a[2] || a[3] - b[3]; });
+        const ng = new Map();
+        for (let i = 0; i < BEAM; i++) {
+          const f = flat[i]; let n = ng.get(f[0]);
+          if (!n) { n = { m: f[0].m, lk: f[0].lk, arr: [] }; ng.set(f[0], n); }
+          n.arr.push(f[1]);
+        }
+        list = Array.from(ng.values());
+      }
+    }
+    for (let gi = 0; gi < list.length; gi++) {
+      const g = list[gi], mask = g.m, lastKey = g.lk, arr = g.arr, val = valOf(mask);
+      for (let ai = 0; ai < arr.length; ai++) {
+        const e = arr[ai];
+        visited++;
+        const cost = wc.r * e.r + wc.p * e.p + wc.l * e.l;
+        if (val > bestVal || (val === bestVal && (cost < bestCost || (cost === bestCost && q < bestQ)))) {
+          best = e; bestVal = val; bestCost = cost; bestQ = q;
+        }
+        for (let bi = 0; bi < banners.length; bi++) {
+          const c = banners[bi].cost;
+          if (e[c] + 1 > budget[c]) continue;
+          const o = outcome(bi, q, lastKey);
+          if (!o || o.nq + 2 >= LEN) continue;
+          if (c === 'l' && P.legStrict && !(o.rar === 5 && tIdx[o.id] !== undefined)) continue;
+          let nm = mask;
+          const ti = tIdx[o.id];
+          if (ti !== undefined && !hasBit(mask, ti)) nm = addBit(mask, ti);
+          const ne = { r: e.r + (c === 'r' ? 1 : 0), p: e.p + (c === 'p' ? 1 : 0), l: e.l + (c === 'l' ? 1 : 0), prev: e, step: { bi: bi, q: q, id: o.id, rar: o.rar, nq: o.nq, dupe: o !== baseCache[bi].get(q) } };
+          insert(o.nq, o.rar === 2 ? o.id : 0, nm, ne);
+        }
+      }
+    }
+    layers[q] = null;
+  }
+  const steps = [];
+  for (let e = best; e && e.step; e = e.prev) steps.push(e.step);
+  steps.reverse();
+  let hit = 0;
+  const got = {};
+  steps.forEach(function (s) { if (tIdx[s.id] !== undefined && !got[s.id]) { got[s.id] = true; s.first = true; hit++; } });
+  return { steps: steps, endQ: bestQ, r: best ? best.r : 0, p: best ? best.p : 0, l: best ? best.l : 0, hit: hit, visited: visited, approx: BEAM > 0 };
+}
+
+
+/* ---------- 引けるマスの判定（レアは無制限、プラチナ・レジェンドは枚数の範囲で） ---------- */
+function reachMap(P) {
+  const banners = P.banners, n = P.n, LIM = 2 * n;
+  const st = []; let x = P.seed;
+  for (let i = 0; i < LIM + 6; i++) { x = adv(x); st.push(x); }
+  const cache = banners.map(() => new Map());
+  function outcome(bi, q, lk) {
+    const pool = banners[bi].pool;
+    let b = cache[bi].get(q);
+    if (!b) {
+      const rar = digRarity(pool, st[q] % 10000);
+      const cell = newCell(pool, rar, st[q + 1], { score: 0, seq: 1, track: 0, extra: '', next: null, rerolled: null });
+      b = { id: cell.id, rar: rar, nq: q + 2, cell: cell, dupe: null };
+      cache[bi].set(q, b);
+    }
+    if (b.rar === 2 && b.id > 0 && b.id === lk) {
+      if (!b.dupe) { const r = reroll(pool, b.cell); b.dupe = r.steps == null ? { bad: true } : { id: r.id, rar: 2, nq: q + 2 + r.steps }; }
+      return b.dupe.bad ? null : b.dupe;
+    }
+    return b;
+  }
+  const layers = new Array(LIM + 1); for (let i = 0; i <= LIM; i++) layers[i] = new Map();
+  function add(q, lk, p, l) {
+    if (q > LIM) return;
+    const m = layers[q]; let arr = m.get(lk);
+    if (!arr) { m.set(lk, [[p, l]]); return; }
+    for (let i = 0; i < arr.length; i++) if (arr[i][0] <= p && arr[i][1] <= l) return;
+    for (let i = arr.length - 1; i >= 0; i--) if (p <= arr[i][0] && l <= arr[i][1]) arr.splice(i, 1);
+    arr.push([p, l]);
+  }
+  add(0, P.lastKey || 0, 0, 0);
+  for (let q = 0; q < LIM; q++) {
+    layers[q].forEach(function (arr, lk) {
+      for (let ai = 0; ai < arr.length; ai++) {
+        const p = arr[ai][0], l = arr[ai][1];
+        for (let bi = 0; bi < banners.length; bi++) {
+          const c = banners[bi].cost;
+          if (c === 'p' && p + 1 > P.bp) continue;
+          if (c === 'l' && l + 1 > P.bl) continue;
+          const o = outcome(bi, q, lk); if (!o) continue;
+          add(o.nq, o.rar === 2 ? o.id : 0, p + (c === 'p' ? 1 : 0), l + (c === 'l' ? 1 : 0));
+        }
+      }
+    });
+  }
+  return layers;
+}
+
+</script>
+<script>
+(function () {
+  const DATA = JSON.parse(document.getElementById('data').textContent);
+  const RN = { 2: 'レア', 3: '激レア', 4: '超激レア', 5: '伝説レア' };
+  const RB = { 2: '', 3: '激レア', 4: '超激', 5: '伝説' };
+  const WD = ['日', '月', '火', '水', '木', '金', '土'];
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fmtMD = d => { const a = String(d).split('-'); return Number(a[1]) + '月' + Number(a[2]) + '日'; };
+  if (DATA.checked) $('dataver').textContent = 'ガチャデータは' + fmtMD(DATA.checked) + 'に確認しました' + (DATA.changed ? '（最後の変更は' + fmtMD(DATA.changed) + '）。' : '。');
+  const nameOf = id => (DATA.cats[id] ? DATA.cats[id][1] : '不明(' + id + ')');
+  const rarOf = id => (DATA.cats[id] ? DATA.cats[id][0] : 2);
+  const CHEV = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+  /* ---------- 状態 ---------- */
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('bcst2') || '{}') || {}; } catch (e) {}
+  const state = {
+    seed: String(saved.seed || '1680320983'), ev: saved.ev || '', count: Number(saved.count) > 0 ? Number(saved.count) : 100,
+    targets: (saved.targets || []).map(Number).slice(0, 100), last: Number(saved.last) || 0,
+    hist: Array.isArray(saved.hist) ? saved.hist.slice(0, 200) : [],
+    rb: Array.isArray(saved.rb) ? saved.rb : [],
+    budget: Object.assign({ r: 200, p: 5, l: 0 }, saved.budget || {}),
+    mode: saved.mode || 'total', prio: saved.prio || 'rar', tiers: (saved.tiers && typeof saved.tiers === 'object') ? saved.tiers : {},
+    legstrict: saved.legstrict !== false, slots: saved.slots || {}, mac: Object.assign({ store: 60, gap: 300 }, saved.mac || {})
+  };
+  const persist = () => { try { localStorage.setItem('bcst2', JSON.stringify(state)); } catch (e) {} };
+
+  /* ---------- 日付（開始・終了は日本時間の11:00） ---------- */
+  const tms = d => new Date(d + 'T11:00:00+09:00').getTime();
+  const todayJ = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
+  const md = d => (+d.slice(5, 7)) + '月' + (+d.slice(8, 10)) + '日';
+  const evByKey = {}; DATA.events.forEach(e => evByKey[e.k] = e);
+  function status(e) {
+    if (e.perm) return 'perm';
+    const n = Date.now();
+    if (n < tms(e.s)) return 'up';
+    if (n >= tms(e.e)) return 'past';
+    return 'act';
+  }
+  function remain(ms) {
+    const d = Math.floor(ms / 864e5); if (d >= 1) return d + '日';
+    const h = Math.floor(ms / 36e5); if (h >= 1) return h + '時間';
+    return Math.max(1, Math.floor(ms / 6e4)) + '分';
+  }
+  function sub(e) {
+    const st = status(e);
+    if (st === 'perm') return '';
+    const range = md(e.s) + '〜' + (e.s.slice(5, 7) === e.e.slice(5, 7) ? (+e.e.slice(8, 10)) + '日' : md(e.e));
+    if (st === 'act') return range + '・残り' + remain(tms(e.e) - Date.now());
+    if (st === 'up') {
+      const wd = e.s === todayJ() ? '' : WD[new Date(e.s + 'T12:00:00+09:00').getUTCDay()] + ' ';
+      return range + '・' + wd + '11:00開始';
+    }
+    return range;
+  }
+  const costOf = e => e.perm ? (e.perm === 2 ? 'l' : 'p') : 'r';
+  const COSTN = { r: 'レア', p: 'プラチナ', l: 'レジェンド' };
+  function groups() {
+    const all = DATA.events;
+    return {
+      act: all.filter(e => status(e) === 'act').sort((a, b) => b.s.localeCompare(a.s) || a.n.localeCompare(b.n)),
+      perm: all.filter(e => e.perm),
+      up: all.filter(e => status(e) === 'up').sort((a, b) => a.s.localeCompare(b.s) || a.n.localeCompare(b.n)),
+      past: all.filter(e => status(e) === 'past').sort((a, b) => b.s.localeCompare(a.s) || a.n.localeCompare(b.n))
+    };
+  }
+  if (!evByKey[state.ev]) { const g = groups(); state.ev = (g.act[0] || g.perm[0] || g.up[0] || g.past[0]).k; }
+
+  const poolCache = {};
+  function poolOf(k) { if (!poolCache[k]) { const e = evByKey[k]; poolCache[k] = makePool(DATA.cats, e.p, e); } return poolCache[k]; }
+  const seedNum = () => Number(String(state.seed).trim());
+  const seedOk = () => { const n = seedNum(); return Number.isInteger(n) && n >= 1 && n <= 4294967295; };
+
+  let toastT = 0;
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2200); }
+
+  /* ---------- ガチャ選択（開催中／常設／開催予定／過去） ---------- */
+  const pk = { past: false, q: '' };
+  function renderPicker() {
+    const e = evByKey[state.ev];
+    $('bsel').innerHTML = '<span><b>' + esc(e.n) + '</b>' + (sub(e) ? '<small>' + esc(sub(e)) + '</small>' : '') + '</span>' + CHEV;
+    const g = groups();
+    const item = x => '<button type="button" class="bitem" role="option" data-k="' + x.k + '" aria-selected="' + (x.k === state.ev) + '"><span class="ck">' + (x.k === state.ev ? '✓' : '') + '</span><span><b>' + esc(x.n) + '</b>' + (sub(x) ? '<small>' + esc(sub(x)) + '</small>' : '') + '</span></button>';
+    const grp = (t, l) => l.length ? '<div class="bgrp">' + t + '</div>' + l.map(item).join('') : '';
+    let h = grp('開催中', g.act) + grp('常設', g.perm) + grp('開催予定', g.up);
+    h += '<div class="bgrp">過去</div><button type="button" class="bitem" id="pastbtn"><span class="ck">↺</span><span><b>過去のガチャを検索</b></span></button>';
+    if (pk.past) {
+      const q = pk.q;
+      const list = g.past.filter(x => !q || x.n.includes(q)).slice(0, 40);
+      h += '<input id="pastq" placeholder="ガチャ名で検索" autocomplete="off" value="' + esc(q) + '">' + (list.map(item).join('') || '<div class="empty" style="padding:8px 10px">該当するガチャがありません</div>');
+    }
+    $('bpanel').innerHTML = h;
+  }
+  function setPanel(open) {
+    $('bpanel').hidden = !open; $('bsel').setAttribute('aria-expanded', String(open));
+    if (open) { renderPicker(); const c = $('bpanel').querySelector('[aria-selected="true"]'); if (c) c.scrollIntoView({ block: 'nearest' }); }
+  }
+  $('pickwrap').addEventListener('click', e => { if (e.target.closest('#bpanel')) return; setPanel($('bpanel').hidden); });
+  $('bpanel').addEventListener('click', e => {
+    if (e.target.closest('#pastbtn')) { pk.past = !pk.past; renderPicker(); const q = $('pastq'); if (q) q.focus(); return; }
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    state.ev = b.dataset.k; pk.past = false; pk.q = ''; persist(); setPanel(false); render(); $('sbanner').value = state.ev;
+  });
+  $('bpanel').addEventListener('input', e => {
+    if (e.target.id !== 'pastq') return;
+    pk.q = e.target.value.trim(); const pos = e.target.selectionStart; renderPicker(); const q = $('pastq'); q.focus(); q.setSelectionRange(pos, pos);
+  });
+  document.addEventListener('click', e => {
+    if (!$('bpanel').hidden && !e.target.closest('#pickwrap')) setPanel(false);
+    if (!$('pmenu').hidden && !e.target.closest('#pmenu') && !e.target.closest('#pull1,#pull2')) $('pmenu').hidden = true;
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { setPanel(false); $('pmenu').hidden = true; } });
+
+  /* ---------- シード ---------- */
+  function renderSeed() {
+    $('seedtxt').textContent = seedOk() ? String(seedNum()) : (state.seed || '未入力');
+    $('undo').disabled = $('undo2').disabled = !state.hist.length;
+  }
+  $('seedbtn').addEventListener('click', () => {
+    const open = $('seededit').hidden; $('seededit').hidden = !open; $('seedbtn').setAttribute('aria-expanded', String(open));
+    if (open) { $('seedin').value = state.seed; $('seedin').focus(); }
+  });
+  function applySeed() {
+    const v = $('seedin').value.trim(); const n = Number(v);
+    if (!Number.isInteger(n) || n < 1 || n > 4294967295) { toast('シードは 1〜4294967295 の整数で入れてください'); return; }
+    if (String(n) !== String(state.seed)) { const had = state.hist.length > 0; state.seed = String(n); state.last = 0; state.hist = []; $('seedwarn').hidden = !had; }
+    persist(); $('seededit').hidden = true; render();
+  }
+  $('seedok').addEventListener('click', applySeed);
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+  $('seedx').addEventListener('click', () => { $('seededit').hidden = true; $('seedbtn').setAttribute('aria-expanded', 'false'); });
+  $('seededit').addEventListener('click', e => { if (e.target === $('seededit')) $('seedx').click(); });
+  $('seedin').addEventListener('keydown', e => { if (e.key === 'Enter') applySeed(); });
+
+  /* ---------- 引いた（シードを進める） ---------- */
+  function pullText(e, n) {
+    const c = costOf(e);
+    return n === 1 ? (c === 'r' ? 'レアチケット1枚（またはネコカン150個）' : COSTN[c] + 'チケット1枚') : '';
+  }
+  function openPmenu(btn) {
+    const e = evByKey[state.ev], c = costOf(e), m = $('pmenu');
+    let h = '<div class="ph">' + esc(e.n) + 'で</div>';
+    h += '<button type="button" class="pi" data-n="1">1回<small>' + esc(pullText(e, 1)) + '</small></button>';
+    h += '<button type="button" class="pi" id="pmulti">単発を複数回…</button><div class="multi" id="pmultirow" hidden><input id="pmn" type="number" min="1" max="200" value="5" inputmode="numeric" placeholder="回数" aria-label="回数" onfocus="this.select()" onclick="this.select()"><button class="btn" type="button" id="pmgo">引く</button></div>';
+    if (c === 'r') h += '<button type="button" class="pi" data-n="11">11連<small>ネコカン1,500個' + (e.g ? '（確定枠は反映されません）' : '') + '</small></button>';
+    m.innerHTML = h; m.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const w = Math.min(330, window.innerWidth - 24);
+    m.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.right - w)) + 'px';
+    m.style.top = (r.bottom + 6) + 'px';
+  }
+  $('pull1').addEventListener('click', e => { e.stopPropagation(); $('pmenu').hidden ? openPmenu($('pull1')) : ($('pmenu').hidden = true); });
+  $('pull2').addEventListener('click', e => { e.stopPropagation(); $('pmenu').hidden ? openPmenu($('pull2')) : ($('pmenu').hidden = true); });
+  $('pmenu').addEventListener('click', e => {
+    if (e.target.closest('#pmulti')) { $('pmultirow').hidden = false; $('pmn').focus(); $('pmn').select(); return; }
+    if (e.target.closest('#pmgo')) { const n = Math.floor(Number($('pmn').value)); if (n >= 1 && n <= 200) { $('pmenu').hidden = true; doPull(n, '単発' + n + '回'); } else toast('1〜200の回数で入れてください'); return; }
+    const b = e.target.closest('[data-n]'); if (!b) return;
+    const n = Number(b.dataset.n); $('pmenu').hidden = true; doPull(n, n === 1 ? '1回' : '11連');
+  });
+  $('pmenu').addEventListener('focusin', e => { if (e.target.id === 'pmn') e.target.select(); });
+  $('pmenu').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pmn') { e.preventDefault(); $('pmgo').click(); } });
+  function doPull(n, title) {
+    if (!seedOk()) { toast('先にシード値を入れてください'); return; }
+    const k = state.ev, pool = poolOf(k);
+    let seed = seedNum(), last = state.last;
+    const h = { t: Date.now(), k: k, title: title, s0: seed, l0: last, ids: [] };
+    for (let i = 0; i < n; i++) { const r = pullOnce(pool, seed, last); h.ids.push(r.id); seed = r.seed; last = r.id; }
+    state.hist.unshift(h); if (state.hist.length > 200) state.hist.length = 200;
+    state.seed = String(seed); state.last = last; $('seedwarn').hidden = true; persist(); render();
+    toast(title + 'を記録しました');
+  }
+  function undo() {
+    const h = state.hist.shift(); if (!h) return;
+    state.seed = String(h.s0); state.last = h.l0; persist(); render(); toast('1つ前に戻しました');
+  }
+  $('undo').addEventListener('click', undo); $('undo2').addEventListener('click', undo);
+  $('histclear').addEventListener('click', () => { state.hist = []; persist(); renderHist(); renderSeed(); });
+  function renderHist() {
+    $('histn').textContent = state.hist.length ? '（' + state.hist.length + '件）' : '';
+    $('hist').innerHTML = state.hist.length ? state.hist.map(h => {
+      const d = new Date(h.t), e = evByKey[h.k];
+      const tm = d.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      return '<div class="hitem"><b>' + esc(h.title) + '</b><div class="sm">' + esc(e ? e.n : '') + '・' + esc(tm) + '</div>' +
+        h.ids.map(id => '<span class="cc r' + rarOf(id) + '">' + esc(id < 0 ? '該当なし' : nameOf(id)) + '</span>').join('') + '</div>';
+    }).join('') : '<p class="empty">まだ引いていません。上の「引いた」から記録すると、シードが進みます。</p>';
+  }
+
+  /* ---------- 目標キャラ ---------- */
+  const has = id => state.targets.indexOf(id) >= 0;
+  function toggleTarget(id) {
+    const i = state.targets.indexOf(id);
+    if (i >= 0) state.targets.splice(i, 1);
+    else if (state.targets.length >= 100) { toast('目標は100体までです'); return; }
+    else state.targets.push(id);
+    persist(); render(); renderRoute();
+  }
+  const FEAT = {
+    '超ネコ祭': '幼獣ガオ、巫女姫ミタマ、幼傑ダルターニャ、厄災の子キャスリィ、幼獣ガル、踊り子イズ、運命の子フォノ、幼天女ルーナ、幼騎士ルーノ'.split('、'),
+    '極ネコ祭': '黒獣ガオウ、黒無垢のミタマ、影傑ダークダルターニャ、禍根の魔女キャスリィ、黒獣ガルディアン、悲嘆の踊り子イズ、非命の王フォノウ、冥護の天女ルナーシャ、孤月の騎士ルーノス'.split('、'),
+    'レッドバスターズ': ['猫飯拳パイパイ'], 'エアバスターズ': ['閃雷機兵レイ'], 'メタルバスターズ': ['風隼さくら'],
+    '波動バスターズ': ['地獄警官エマ'], '超生命体バスターズ': ['光の女神シリウス'], '女王祭': ['ネコ王女']
+  };
+  const NID = {}; Object.keys(DATA.cats).forEach(id => { NID[DATA.cats[id][1]] = Number(id); });
+  function featIds(k) {
+    const f = FEAT[evByKey[k].n], p = poolOf(k), asc = (a, b) => a - b;
+    if (f) { const l = f.map(n => NID[n]).filter(Boolean); if (l.length) return l; }
+    return [].concat(p.slots[5].slice().sort(asc), p.slots[4].slice().sort(asc));
+  }
+  const HOME_ORDER = ['超ネコ祭', '極ネコ祭', '伝説のネコルガ族', '超激ダイナマイツ', '戦国武神バサラーズ', '電脳学園ギャラクシーギャルズ', '超破壊大帝ドラゴンエンペラーズ', '大精霊エレメンタルピクシーズ', '革命軍隊アイアンウォーズ', '究極降臨ギガントゼウス', '逆襲の英雄ダークヒーローズ', '超古代勇者ウルトラソウルズ', 'レッドバスターズ', 'エアバスターズ', 'メタルバスターズ', '波動バスターズ', '超生命体バスターズ', '女王祭'];
+  let homeCache = null;
+  function homeOf(id) {
+    if (!homeCache) {
+      homeCache = {};
+      Object.keys(FEAT).forEach(n => FEAT[n].forEach(c => { if (NID[c]) homeCache[NID[c]] = n; }));
+      DATA.events.forEach(e => {
+        if (e.perm || /選抜|セレクション|祭|DL/.test(e.n)) return;
+        e.p.forEach(c => { if (DATA.cats[c] && DATA.cats[c][0] === 4 && !homeCache[c]) homeCache[c] = e.n; });
+      });
+    }
+    return homeCache[id] || '';
+  }
+  function permGroups(k) {
+    const p = poolOf(k), g = {};
+    [].concat(p.slots[4], p.slots[5]).forEach(id => {
+      const n = rarOf(id) === 5 ? '伝説レア' : (homeOf(id) || 'そのほかの超激レア');
+      (g[n] = g[n] || []).push(id);
+    });
+    Object.keys(g).forEach(n => g[n].sort((a, b) => a - b));
+    const names = Object.keys(g).sort((a, b) => {
+      const ia = HOME_ORDER.indexOf(a), ib = HOME_ORDER.indexOf(b);
+      const ra = a === '伝説レア' ? 1e6 : a === 'そのほかの超激レア' ? 1e6 - 1 : ia < 0 ? 1000 : ia;
+      const rb = b === '伝説レア' ? 1e6 : b === 'そのほかの超激レア' ? 1e6 - 1 : ib < 0 ? 1000 : ib;
+      return ra - rb || a.localeCompare(b);
+    });
+    return names.map(n => [n, g[n]]);
+  }
+  function bannerListHtml(keys, q, head) {
+    const asc = (a, b) => a - b, seen = {};
+    const btn = id => '<button type="button" class="r' + rarOf(id) + (has(id) ? ' on' : '') + '" data-id="' + id + '">' + esc(nameOf(id)) + '</button>';
+    const perm = k => costOf(evByKey[k]) !== 'r';
+    const cst = k => costOf(evByKey[k]);
+    const ord = keys.filter(k => cst(k) === 'l').concat(keys.filter(k => cst(k) === 'p'), keys.filter(k => !perm(k)));
+    let h = '';
+    ord.forEach(k => {
+      const p = poolOf(k);
+      if (head && perm(k)) {
+        permGroups(k).forEach(gr => {
+          const l = gr[1].filter(id => !seen[id] && (!q || nameOf(id).includes(q)));
+          l.forEach(id => { seen[id] = 1; });
+          if (l.length) h += '<div class="g">' + esc(gr[0]) + '</div>' + l.map(btn).join('');
+        });
+        return;
+      }
+      let ids = q ? [].concat(p.slots[5].slice().sort(asc), p.slots[4].slice().sort(asc)).filter(id => nameOf(id).includes(q)) : featIds(k);
+      const total = ids.length;
+      ids = ids.filter(id => !seen[id]); ids.forEach(id => { seen[id] = 1; });
+      if (!ids.length) return;
+      if (head) h += '<div class="g">' + esc(evByKey[k].n) + '</div>';
+      h += ids.map(btn).join('');
+    });
+    const low = {};
+    keys.forEach(k => { const p = poolOf(k); [3, 2].forEach(r => p.slots[r].forEach(id => { if (!q || nameOf(id).includes(q)) low[id] = 1; })); });
+    const lids = Object.keys(low).map(Number).sort((a, b) => rarOf(b) - rarOf(a) || a - b);
+    if (lids.length) h += '<div class="g">激レア・レア</div>' + lids.map(btn).join('');
+    return h || '<span class="empty">該当するキャラがありません</span>';
+  }
+  function listHtml(ids, q) {
+    let h = '';
+    [5, 4, 3, 2].forEach(r => {
+      const l = ids.filter(id => rarOf(id) === r && (!q || nameOf(id).includes(q)));
+      if (!l.length) return;
+      h += '<div class="g">' + RN[r] + '</div>' + l.slice(0, 80).map(id => '<button type="button" class="r' + r + (has(id) ? ' on' : '') + '" data-id="' + id + '">' + esc(nameOf(id)) + '</button>').join('');
+    });
+    return h || '<span class="empty">該当するキャラがありません</span>';
+  }
+  const tierOf = id => { const t = Number(state.tiers[id]); return t >= 1 && t <= 3 ? t : 1; };
+  function chipsHtml() {
+    return state.targets.length ? state.targets.slice().sort((a, b) => tierOf(a) - tierOf(b)).map(id => '<span class="chip r' + rarOf(id) + '"><button type="button" class="tb t' + tierOf(id) + '" data-tier="' + id + '" aria-label="優先度を変える">Tier' + tierOf(id) + '</button>' + esc(nameOf(id)) + '<button type="button" data-rm=""' + id + '" aria-label="外す">×</button></span>').join('') : '<span class="empty">キャラを選ぶと、表で目印を付けて、ルート探索の目標になります。</span>';
+  }
+  let catShow = false, tsearch = '';
+  function renderCats() {
+    const e = evByKey[state.ev], p = poolOf(state.ev);
+    $('cathead').textContent = e.n + 'のキャラ';
+    $('catshow').innerHTML = (catShow ? '隠す ▴' : '表示 ▾'); $('catshow').setAttribute('aria-expanded', String(catShow));
+    $('targets').innerHTML = chipsHtml();
+    const ids = [].concat(p.slots[5], p.slots[4], p.slots[3], p.slots[2]);
+    const open = catShow || !!tsearch;
+    $('tlist').hidden = !open;
+    if (open) $('tlist').innerHTML = bannerListHtml([state.ev], tsearch, false);
+  }
+  $('catshow').addEventListener('click', () => { catShow = !catShow; renderCats(); });
+  $('tsearch').addEventListener('input', e => { tsearch = e.target.value.trim(); renderCats(); });
+  $('tlist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggleTarget(Number(b.dataset.id)); });
+  $('targets').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (b) toggleTarget(Number(b.dataset.rm)); });
+  ['targets', 'rtchips'].forEach(i => $(i).addEventListener('click', e => {
+    const b = e.target.closest('button[data-tier]'); if (!b) return;
+    const id = Number(b.dataset.tier); state.tiers[id] = tierOf(id) % 3 + 1; persist(); render(); renderRoute();
+  }));
+  $('legbtn').addEventListener('click', () => { const o = $('legend').hidden; $('legend').hidden = !o; $('legbtn').setAttribute('aria-expanded', String(o)); });
+
+  /* ---------- 抽選結果の表 ---------- */
+  function render() { const sy = window.scrollY; render0(); window.scrollTo(0, sy); requestAnimationFrame(() => window.scrollTo(0, sy)); }
+  function render0() {
+    const k = state.ev, ev = evByKey[k], pool = poolOf(k);
+    renderPicker(); renderSeed(); renderHist(); renderCats();
+    const msgs = [];
+    if (ev.g) msgs.push('このガチャには確定枠（11連確定など）があります。確定枠の結果は表に出ません。');
+    if (ev.st) msgs.push('このガチャにはステップアップがあります。ステップアップの確定枠は計算に入れていません。');
+    $('note').hidden = !msgs.length; $('note').textContent = msgs.join(' ');
+    const lc = $('lastcat');
+    lc.hidden = !state.last; if (state.last) lc.textContent = '直前のキャラ：' + (state.last < 0 ? '該当なし' : nameOf(state.last));
+    if (!seedOk()) {
+      $('tbl').tBodies[0].innerHTML = '<tr><td colspan="2">シードは 1〜4294967295 の整数で入れてください。</td></tr>'; $('shown').textContent = ''; $('stnext').textContent = ''; return;
+    }
+    const n = state.count;
+    const res = compute(pool, seedNum(), n, state.last);
+    const cells = res.cells;
+    const c0 = cells[0][0], nx = c0.rerolled ? c0.rerolled.id : c0.id;
+    $('stnext').innerHTML = '<span>次：</span>' + esc(nx < 0 ? '該当なし' : nameOf(nx));
+    $('shown').textContent = n + ' 行を表示中';
+    $('more').hidden = n >= 2000;
+    const rc = reachFor(n);
+    $('tbl').tBodies[0].innerHTML = cells.map((row, i) => '<tr>' + row.map(c => cellHtml(c, i, rc)).join('') + '</tr>').join('');
+  }
+  let reachKey = '', reachVal = null;
+  function reachFor(n) {
+    return null;
+    const keys = [state.ev]; rbList().forEach(k => { if (keys.indexOf(k) < 0) keys.push(k); });
+    const bud = state.budget;
+    if (bud.p > 0 && !keys.some(k => costOf(evByKey[k]) === 'p')) { const e = DATA.events.find(e => e.perm && costOf(e) === 'p'); if (e) keys.push(e.k); }
+    if (bud.l > 0 && !keys.some(k => costOf(evByKey[k]) === 'l')) { const e = DATA.events.find(e => e.perm && costOf(e) === 'l'); if (e) keys.push(e.k); }
+    const lastKey = state.last > 0 && rarOf(state.last) === 2 ? state.last : 0;
+    const key = [state.seed, lastKey, n, bud.p, bud.l, keys.join(',')].join('|');
+    if (key === reachKey) return reachVal;
+    let v = null;
+    try { v = reachMap({ seed: seedNum(), lastKey: lastKey, n: n, bp: bud.p, bl: bud.l, banners: keys.map(k => ({ pool: poolOf(k), cost: costOf(evByKey[k]) })) }); } catch (err) { v = null; }
+    reachKey = key; reachVal = v; return v;
+  }
+  function cellHtml(c, i, rc) {
+    const r = c.rerolled, dupe = !!r;
+    const hitMain = !dupe && has(c.id), hitRe = r && has(r.id);
+    let reachCls = '', need = '';
+    if (rc) {
+      const q = 2 * i + c.track, m = rc[q];
+      if (!m || !m.size) reachCls = 'unr';
+      else {
+        const dupable = c.rar === 2 && c.id > 0;
+        let canMain = false, canRe = false, mp = 1e9, ml = 1e9, best = 1e9;
+        m.forEach((arr, lk) => {
+          if (!(dupable && lk === c.id)) canMain = true; else if (r && r.steps != null) canRe = true;
+          arr.forEach(pl => { if (pl[0] + pl[1] < best) { best = pl[0] + pl[1]; mp = pl[0]; ml = pl[1]; } });
+        });
+        if (!canMain && !canRe) reachCls = 'unr';
+        else if (!canMain) reachCls = 'nomain';
+        else if (dupe && !canRe) reachCls = 'nore';
+        if (best > 0 && !reachCls) need = (mp ? '<span class="need">プラ' + mp + '</span>' : '') + (ml ? '<span class="need l">レジェ' + ml + '</span>' : '');
+      }
+    }
+    const cls = ['r' + c.rar, dupe ? 'dupe' : '', (hitMain || hitRe) ? 'target' : '', reachCls].join(' ');
+    let h = '<td class="' + cls + '" data-id="' + c.id + '">';
+    h += '<div class="top2"><div><span class="nm">' + esc(c.id < 0 ? '該当なし' : nameOf(c.id)) + '</span>' + (hitMain ? '<span class="tk" title="目標">✓</span>' : '') + (RB[c.rar] ? '<span class="bd">' + RB[c.rar] + '</span>' : '') + '</div><span class="lb">' + 'AB'[c.track] + (i + 1) + need + '</span></div>';
+    if (r) {
+      const nx = r.nextIndex != null ? 'AB'[r.nextTrack] + (r.nextIndex + 1) : '';
+      h += '<div class="re" data-id="' + r.id + '">被り直し：' + esc(nameOf(r.id)) + (hitRe ? '<span class="tk">✓</span>' : '') + (nx ? '<small>次は ' + nx + ' へ移る</small>' : '') + '</div>';
+    }
+    return h + '</td>';
+  }
+  $('tbl').addEventListener('click', e => {
+    const td = e.target.closest('td[data-id]'); if (!td) return;
+    const re = e.target.closest('.re[data-id]');
+    const id = Number((re || td).dataset.id);
+    if (!(id > 0)) { toast('このマスは追加できません'); return; }
+    const had = has(id);
+    if (!had && state.rb.length && !rbList().some(k => poolOf(k).slots[rarOf(id)].indexOf(id) >= 0)) {
+      state.rb.push(state.ev); persist();
+    }
+    toggleTarget(id);
+    toast(had ? nameOf(id) + ' をルートから外しました' : nameOf(id) + ' をルートに追加しました（探索で、このキャラを手に入れるルートを探します）');
+  });
+  $('more').addEventListener('click', () => { state.count = Math.min(2000, state.count + 100); persist(); render(); });
+
+  /* ---------- 固定バー ---------- */
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(es => { $('sticky').classList.toggle('show', !es[0].isIntersecting && es[0].boundingClientRect.top < 0); }).observe($('ctrl'));
+  }
+
+  /* ---------- ルート探索 ---------- */
+  function nativeBanners(sel, selected, exclude) {
+    const g = groups(), ex = exclude || [];
+    const grp = (t, l) => { l = l.filter(e => ex.indexOf(e.k) < 0); return l.length ? '<optgroup label="' + t + '">' + l.map(e => '<option value="' + e.k + '">' + esc(e.n + (sub(e) ? '（' + sub(e) + '）' : '')) + '</option>').join('') + '</optgroup>' : ''; };
+    sel.innerHTML = (selected === '' ? '<option value="">ガチャを選ぶ…</option>' : '') + grp('開催中', g.act) + grp('プラチナ・レジェンド', g.perm) + grp('開催予定', g.up) + grp('終了', g.past);
+    if (selected) sel.value = selected;
+  }
+  function rbList() { return state.rb.filter(k => evByKey[k]); }
+  let rrun = null;
+  function renderRoute() {
+    const rb = rbList();
+    $('rbchips').innerHTML = rb.length ? rb.map(k => { const e = evByKey[k]; return '<span class="chip c' + costOf(e) + '">' + esc(e.n) + '<span class="hint" style="color:inherit">（' + COSTN[costOf(e)] + '）</span><button type="button" data-rbrm="' + k + '" aria-label="外す">×</button></span>'; }).join('') : '<span class="empty">ガチャを追加してください。</span>';
+    nativeBanners($('rbadd'), '', rb);
+    $('rtchips').innerHTML = chipsHtml(); $('rtcount').textContent = state.targets.length + '体';
+    ['r', 'p', 'l'].forEach(c => { if (document.activeElement !== $('bud-' + c)) $('bud-' + c).value = state.budget[c]; });
+    $('prio').value = state.prio; $('mode').value = state.mode; $('legstrict').checked = state.legstrict;
+    renderRtList();
+  }
+  function renderRtList() {
+    const q = $('rtsearch').value.trim();
+    const ids = [], seen = {};
+    rbList().forEach(k => { const p = poolOf(k); [5, 4, 3, 2].forEach(r => p.slots[r].forEach(id => { if (!seen[id]) { seen[id] = 1; ids.push(id); } })); });
+    $('rtlist').hidden = false; $('rtlist').innerHTML = bannerListHtml(rbList(), q, true);
+  }
+  $('routebtn').addEventListener('click', () => {
+    const open = $('routecard').hidden; $('routecard').hidden = !open; $('catscard').hidden = open; $('routebtn').setAttribute('aria-expanded', String(open));
+    if (open) {
+      if (!state.rb.length) { state.rb = [state.ev]; const pl = DATA.events.find(e => e.perm && costOf(e) === 'p'); if (pl && pl.k !== state.ev) state.rb.push(pl.k); const lg = DATA.events.find(e => e.perm && costOf(e) === 'l'); if (lg && lg.k !== state.ev) state.rb.push(lg.k); persist(); }
+      renderRoute(); $('routecard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+  $('rbadd').addEventListener('change', e => { if (!e.target.value) return; state.rb.push(e.target.value); persist(); renderRoute(); renderRtList(); });
+  $('rbchips').addEventListener('click', e => { const b = e.target.closest('button[data-rbrm]'); if (!b) return; state.rb = state.rb.filter(k => k !== b.dataset.rbrm); persist(); renderRoute(); });
+  $('rtchips').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (b) toggleTarget(Number(b.dataset.rm)); });
+  $('rtlist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggleTarget(Number(b.dataset.id)); });
+  $('rtsearch').addEventListener('input', renderRtList);
+  ['r', 'p', 'l'].forEach(c => $('bud-' + c).addEventListener('input', e => { const v = Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))); state.budget[c] = v; persist(); }));
+  $('quickr').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (!b) return; state.budget.r = Number(b.dataset.q); persist(); renderRoute(); });
+  $('prio').addEventListener('change', e => { state.prio = e.target.value; persist(); });
+  $('mode').addEventListener('change', e => { state.mode = e.target.value; persist(); });
+  $('legstrict').addEventListener('change', e => { state.legstrict = e.target.checked; persist(); });
+
+  const workerSrc = [adv, digRarity, newCell, reroll, routeSearch].map(f => f.toString()).join('\n') + '\nonmessage=function(e){postMessage(routeSearch(e.data));};';
+  let rworker = null;
+  $('rgo').addEventListener('click', () => {
+    const out = $('rres');
+    const rb = rbList(), warn = m => { out.innerHTML = '<div class="warn">' + m + '</div>'; };
+    if (!seedOk()) return warn('先に、上のシード値を入れてください。');
+    if (!rb.length) return warn('対象ガチャを1つ以上追加してください。');
+    if (!state.targets.length) return warn('目標のキャラを1体以上選んでください。');
+    const bud = state.budget;
+    const banners = rb.map(k => { const e = evByKey[k]; return { key: k, name: e.n, pool: poolOf(k), cost: costOf(e), g: e.g }; }).filter(b => bud[b.cost] > 0);
+    if (!banners.length) return warn('対象ガチャに使えるチケットが0枚です。手持ちの枚数を入れてください。');
+    const total = bud.r + bud.p + bud.l;
+    const wr = { 5: 10000, 4: 100, 3: 10, 2: 1 };
+    const P = {
+      seed: seedNum(), lastKey: state.last > 0 && rarOf(state.last) === 2 ? state.last : 0,
+      banners: banners.map(b => ({ name: b.name, pool: b.pool, cost: b.cost })),
+      targets: state.targets.slice(), weights: state.targets.map(id => state.prio === 'rar' ? wr[rarOf(id)] : state.prio === 'tier' ? [0, 1000000, 1000, 1][tierOf(id)] : 1),
+      budget: { r: bud.r, p: bud.p, l: bud.l }, mode: state.mode, legStrict: state.legstrict
+    };
+    if (rworker) { rworker.terminate(); rworker = null; }
+    $('rgo').disabled = true; out.innerHTML = '<p class="hint">探索中です…（' + total + '枚の範囲）</p>';
+    const done = r => { $('rgo').disabled = false; showRoute(r, banners); };
+    const t0 = Date.now();
+    try {
+      const url = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
+      rworker = new Worker(url);
+      rworker.onmessage = e => { URL.revokeObjectURL(url); rworker.terminate(); rworker = null; done(e.data); };
+      rworker.onerror = () => { URL.revokeObjectURL(url); rworker = null; setTimeout(() => done(routeSearch(P)), 20); };
+      rworker.postMessage(P);
+    } catch (err) { setTimeout(() => done(routeSearch(P)), 20); }
+    rres_t0 = t0;
+  });
+  let rres_t0 = 0;
+  function lab(q) { return 'AB'[q % 2] + (Math.floor(q / 2) + 1); }
+  let lastRoute = null;
+  function showRoute(r, banners) {
+    lastRoute = { r: r, banners: banners };
+    const T = state.targets, got = {};
+    r.steps.forEach(s => { got[s.id] = s; });
+    const nGot = T.filter(id => got[id]).length, all = nGot === T.length;
+    const out = $('rres');
+    if (!r.steps.length) { out.innerHTML = '<div class="warn">この予算では、目標のキャラに届くルートが見つかりませんでした。チケットを増やすか、対象ガチャを追加してみてください。</div>'; return; }
+    const cnt = [];
+    if (r.r) cnt.push('<small>レア</small>' + r.r + '枚'); if (r.p) cnt.push('<small>プラチナ</small>' + r.p + '枚'); if (r.l) cnt.push('<small>レジェンド</small>' + r.l + '枚');
+    let h = '<div class="rescard' + (all ? '' : ' part') + '"><h3>探索結果 <span class="badge' + (all ? '' : ' part') + '">' + (all ? '予算内' : '一部のみ') + '</span></h3>';
+    h += '<div class="tot">' + cnt.join(' ＋ ') + '</div>';
+    if (T.length > 8) h += '<div class="hint">目標が多いため、近似の探索です。最短でない場合があります。</div>';
+    h += '<div class="hint">全部で ' + r.steps.length + ' 回。引き終わると、次の抽選は ' + lab(r.endQ) + ' になります。</div>';
+    h += '<div class="hitrow"><span class="ok">✓</span> 目標 ' + nGot + '/' + T.length + ' 達成</div>';
+    T.forEach(id => {
+      const s = got[id], idx = s ? r.steps.indexOf(s) + 1 : 0;
+      h += '<div class="hitrow">' + (s ? '<span class="ok">✓</span> ' + esc(nameOf(id)) + '：' + idx + '回目（' + esc(banners[s.bi].name) + '、' + lab(s.q) + '）' : '<span style="color:var(--danger);font-weight:800">✗</span> ' + esc(nameOf(id)) + '：この予算では届きません') + '</div>';
+    });
+    let a = 0;
+    h += '<div style="margin-top:4px"><b style="font-size:14px">引く順番</b></div>';
+    while (a < r.steps.length) {
+      let b = a; while (b + 1 < r.steps.length && r.steps[b + 1].bi === r.steps[a].bi) b++;
+      h += '<div class="seg"><span class="k">' + (a + 1) + '〜' + (b + 1) + '回目</span><span><b>' + esc(banners[r.steps[a].bi].name) + '</b> を ' + (b - a + 1) + '回' + (banners[r.steps[a].bi].g ? '<span class="hint">（確定枠は考慮外）</span>' : '') + '</span></div>';
+      a = b + 1;
+    }
+    h += '<details><summary style="cursor:pointer;font-weight:700;padding:6px 0">1回ごとの結果を見る</summary><div class="plist">';
+    r.steps.forEach((s, i) => {
+      h += '<span class="i">' + (i + 1) + '</span><span class="' + (got[s.id] === s && T.indexOf(s.id) >= 0 ? 't' : '') + '">' + esc(s.id < 0 ? '該当なし' : nameOf(s.id)) + (T.indexOf(s.id) >= 0 && got[s.id] === s ? ' ✓' : '') + (s.dupe ? '<span class="d">（被り直し）</span>' : '') + '</span><span class="d">' + esc(banners[s.bi].name.slice(0, 50)) + '・' + lab(s.q) + '</span>';
+    });
+    h += '</div></details>';
+    h += '<p class="hint">計算の目安：' + (Date.now() - rres_t0) + 'ミリ秒。引くたびにシードが進むため、実際に引いたら上の「引いた」で記録してください。</p></div>';
+    out.innerHTML = h + macroBox(r, banners);
+  }
+
+  /* ---------- LDPlayer のマクロ ---------- */
+  const MAC = JSON.parse(document.getElementById('macros').textContent);
+  function macroBox(r, banners) {
+    const keys = []; let pl = false;
+    r.steps.forEach(s => { const b = banners[s.bi]; if (b.cost === 'r') { if (keys.indexOf(b.key) < 0) keys.push(b.key); } else pl = true; });
+    keys.forEach((k, i) => { if (!(state.slots[k] > 0)) state.slots[k] = Math.min(4, i + 1); });
+    if (!(state.slots.PL > 0)) state.slots.PL = 4;
+    const sel = (id, k, v) => '<select id="' + id + '" data-slotkey="' + k + '">' + [1, 2, 3, 4].map(n => '<option value="' + n + '"' + (v === n ? ' selected' : '') + '>ガチャ' + n + '</option>').join('') + '</select>';
+    let h = '<div class="box" id="macbox" style="margin-top:12px"><b>LDPlayer のマクロを作る</b>';
+    h += '<p class="hint">このルートの順番どおりに引く録画ファイル（.record）を作ります。引くガチャが、画面の左から何番目か（ガチャ1〜4）を選んでください。ガチャが変わるときに、その場所をタップします。</p>';
+    const actNames = groups().act.filter(e => !e.perm).map(e => esc(e.n));
+    if (actNames.length) h += '<p class="hint">いま開催中のガチャ（データの更新で自動的に変わります）：' + actNames.join('、') + '。ゲーム画面で左から何番目かを見て、下で選んでください。</p>';
+    keys.forEach(k => { h += '<div class="f"><label for="slot-' + k + '">' + esc(evByKey[k].n) + '（レアチケット）</label>' + sel('slot-' + k, k, state.slots[k]) + '</div>'; });
+    if (pl) h += '<div class="f"><label for="slot-PL">プラチナ・レジェンド（同じバナーです）</label>' + sel('slot-PL', 'PL', state.slots.PL) + '</div>';
+    if (pl) h += '<div class="warn">プラチナ・レジェンドのバナーを開くと、最初はレジェンドが選ばれています。プラチナを引くときは、バナーを開いたあとに「プラチナに切り替え」を入れてから引きます。「レジェプラガチャ」と「切り替え」の録画は、このバナーを選んでいるときしか使えないので、ほかのガチャから移るときは、必ず先にバナーを選びます。</div>';
+    h += '<div class="grid"><div class="f"><label for="mac-store">貯蔵庫を行う間隔（回）</label><input id="mac-store" type="number" min="0" max="999" value="' + state.mac.store + '" inputmode="numeric"></div><div class="f"><label for="mac-gap">操作の間の待ち（ミリ秒）</label><input id="mac-gap" type="number" min="0" max="5000" value="' + state.mac.gap + '" inputmode="numeric"></div></div>';
+    h += '<p class="hint">貯蔵庫のあとは、次に別のガチャを引くときだけ、ガチャを選び直します。</p>';
+    h += '<button class="btn" id="macgo" type="button">マクロを作る</button><div id="macout"></div></div>';
+    h += '<div class="box" style="margin-top:12px"><b>このルートを引いたことにする</b><p class="hint">マクロで引き終えたあとに押すと、ルートの回数分だけシードを進めて、履歴に記録します。押す前に、ルートの結果を確認してください。</p><button class="btn sub" id="applyroute" type="button">シードを進める</button></div>';
+    return h;
+  }
+  function macroPlan(r, banners, o) {
+    const seq = []; let cur = null, inPL = false, plSel = null, n = 0;
+    r.steps.forEach(s => {
+      const b = banners[s.bi];
+      if (b.cost === 'r') {
+        if (cur !== b.key || inPL) seq.push('tab' + (state.slots[b.key] || 1));
+        inPL = false;
+      } else {
+        if (!inPL) { seq.push('tab' + (state.slots.PL || 4)); inPL = true; plSel = 'l'; }
+        if (plSel !== b.cost) { seq.push(b.cost === 'p' ? 'swP' : 'swL'); plSel = b.cost; }
+      }
+      cur = b.key;
+      seq.push(b.cost === 'r' ? 'rare' : 'legpla');
+      n++;
+      if (o.store > 0 && n % o.store === 0) seq.push('store');
+    });
+    return seq;
+  }
+  function macroBuild(seq, gap) {
+    let t = 0; const ops = [];
+    seq.forEach(name => {
+      const m = MAC.m[name]; if (!m) return;
+      m.ops.forEach(op => { const c = JSON.parse(JSON.stringify(op)); c.timing = t + op.timing; ops.push(c); });
+      t += m.dur + gap;
+    });
+    const info = JSON.parse(JSON.stringify(MAC.info));
+    info.circleDuration = ops.length ? ops[ops.length - 1].timing : 0;
+    info.createTime = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Tokyo' });
+    return { text: JSON.stringify({ operations: ops, recordInfo: info }, null, 4), ms: info.circleDuration, ops: ops.length };
+  }
+  function fmtDur(ms) { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m + '分' + (s % 60) + '秒'; }
+  let macText = '';
+  $('rres').addEventListener('click', e => {
+    if (e.target.closest('#macgo')) {
+      if (!lastRoute) return;
+      document.querySelectorAll('[data-slotkey]').forEach(s => { state.slots[s.dataset.slotkey] = Number(s.value); });
+      state.mac.store = Math.max(0, Math.floor(Number($('mac-store').value) || 0));
+      state.mac.gap = Math.max(0, Math.floor(Number($('mac-gap').value) || 0));
+      persist();
+      const seq = macroPlan(lastRoute.r, lastRoute.banners, state.mac);
+      const m = macroBuild(seq, state.mac.gap); macText = m.text;
+      const cnt = nm => seq.filter(x => x === nm).length;
+      $('macout').innerHTML = '<p class="hint">引く ' + lastRoute.r.steps.length + ' 回（レアガチャ ' + cnt('rare') + '、レジェプラ ' + cnt('legpla') + '）、ガチャ選択 ' + seq.filter(x => x.slice(0, 3) === 'tab').length + ' 回、プラチナ・レジェンドの切り替え ' + (cnt('swP') + cnt('swL')) + ' 回、貯蔵庫 ' + cnt('store') + ' 回。再生にかかる時間は約 ' + fmtDur(m.ms) + '、操作は ' + m.ops + ' 個です。</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="macdl" type="button">ダウンロード</button><button class="btn sub" id="maccp" type="button">コピー</button></div>' +
+        '<p class="hint">このページを GitHub などで開いている場合は、「ルート.record」の名前で保存されます。Claude の画面では「ルート.json」になるので、LDPlayer に読み込む前に、名前を「ルート.record」に変えてください。保存できない画面では、「コピー」を押して、メモ帳に貼り付け、「ルート.record」の名前で保存してください。</p>' +
+        '<details><summary style="cursor:pointer;font-size:13px">中身を見る</summary><textarea id="mactext" readonly rows="8" style="width:100%;font-size:12px"></textarea></details>';
+      $('mactext').value = macText;
+    } else if (e.target.closest('#applyroute')) {
+      const b = e.target.closest('#applyroute');
+      if (!lastRoute) return;
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'もう一度押すと、シードを進めます'; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = 'シードを進める'; } }, 5000); return; }
+      applyRoute();
+    } else if (e.target.closest('#macdl')) {
+      (async () => {
+        if (typeof claude === 'undefined') {
+          try {
+            const a = document.createElement('a'), u = URL.createObjectURL(new Blob([macText], { type: 'application/octet-stream' }));
+            a.href = u; a.download = 'ルート.record'; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(u), 1000); toast('ルート.record を保存しました');
+          } catch (err) { toast('保存できませんでした。「コピー」を使ってください'); }
+          return;
+        }
+        let dl = null;
+        try { dl = await claude.use('downloads'); } catch (err) {}
+        if (!dl) { toast('この画面では保存できません。「コピー」を使ってください'); return; }
+        try { await dl.save({ filename: 'ルート.json', data: macText }); toast('保存しました。拡張子を .record に変えてください'); }
+        catch (err) { if (err && err.code === 'declined') return; toast('保存できませんでした。「コピー」を使ってください'); }
+      })();
+    } else if (e.target.closest('#maccp')) {
+      const ta = $('mactext'); ta.select();
+      const ok = () => toast('コピーしました'), ng = () => { ta.select(); toast('選択しました。コピーしてください'); };
+      try { navigator.clipboard.writeText(macText).then(ok, ng); } catch (err) { ng(); }
+    }
+  });
+  function applyRoute() {
+    const r = lastRoute.r, banners = lastRoute.banners;
+    let seed = seedNum(), last = state.last;
+    const groups = [];
+    for (let i = 0; i < r.steps.length; i++) {
+      const s = r.steps[i], b = banners[s.bi], res = pullOnce(poolOf(b.key), seed, last);
+      if (res.id !== s.id) { toast('ルートの途中でキャラが合いません。シードが変わっていないか確認してください'); return; }
+      let g = groups[groups.length - 1];
+      if (!g || g.k !== b.key) { g = { k: b.key, s0: seed, l0: last, ids: [] }; groups.push(g); }
+      g.ids.push(res.id); seed = res.seed; last = res.id;
+    }
+    const now = Date.now();
+    groups.forEach((g, i) => state.hist.unshift({ t: now + i, k: g.k, title: g.ids.length === 1 ? '1回' : '単発' + g.ids.length + '回', s0: g.s0, l0: g.l0, ids: g.ids }));
+    if (state.hist.length > 200) state.hist.length = 200;
+    state.seed = String(seed); state.last = last; lastRoute = null; $('rres').innerHTML = '<p class="hint">ルートの ' + r.steps.length + ' 回分を記録して、シードを進めました。</p>';
+    persist(); render(); toast('シードを進めました');
+  }
+  window.__bcMacro = { state: state, plan: macroPlan, build: macroBuild, last: () => lastRoute };
+
+  /* ---------- タブ ---------- */
+  function showTab(name) {
+    ['track', 'seek'].forEach(t => { $('pane-' + t).hidden = t !== name; $('tab-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false'); });
+    if (name !== 'track') $('sticky').classList.remove('show');
+  }
+  $('tab-track').addEventListener('click', () => showTab('track'));
+  $('tab-seek').addEventListener('click', () => showTab('seek'));
+
+  /* ---------- シード探索 ---------- */
+  const sb = $('sbanner');
+  nativeBanners(sb, state.ev);
+  function seekOptions() {
+    const p = poolOf(sb.value);
+    let h = '<option value="">（未入力）</option>';
+    h += '<optgroup label="レアリティだけ">' + [2, 3, 4, 5].map(r => '<option value="r' + r + '">' + RN[r] + '（キャラ不明）</option>').join('') + '</optgroup>';
+    [2, 3, 4, 5].forEach(r => { h += '<optgroup label="' + RN[r] + '">' + p.slots[r].map(id => '<option value="c' + id + '">' + esc(nameOf(id)) + '</option>').join('') + '</optgroup>'; });
+    return h;
+  }
+  function buildRows() {
+    const opts = seekOptions(); let h = '';
+    for (let i = 1; i <= 10; i++) h += '<div class="srow"><label for="sr' + i + '">' + i + '回目</label><select id="sr' + i + '">' + opts + '</select></div>';
+    $('srows').innerHTML = h;
+  }
+  buildRows();
+  sb.addEventListener('change', () => { buildRows(); $('sres').innerHTML = ''; });
+  $('sclear').addEventListener('click', () => { buildRows(); $('sres').innerHTML = ''; });
+
+  let workers = [];
+  const seekSrc = '(' + function () {
+    onmessage = function (e) {
+      const d = e.data, cons = d.cons, K = cons.length, sizes = d.sizes;
+      const r1 = d.rare, r2 = r1 + d.supa, r3 = r2 + d.uber;
+      const found = []; let tick = 0;
+      for (let x = d.from; x < d.to; x++) {
+        let a = x, ok = true;
+        for (let k = 0; k < K; k++) {
+          const sc = a % 10000;
+          const rar = sc < r1 ? 2 : sc < r2 ? 3 : sc < r3 ? 4 : 5;
+          const c = cons[k];
+          if (c.rar !== 0 && rar !== c.rar) { ok = false; break; }
+          let b = (a ^ (a << 13)) >>> 0; b = (b ^ (b >>> 17)) >>> 0; b = (b ^ (b << 15)) >>> 0;
+          if (c.slot >= 0 && (b % sizes[rar]) !== c.slot) { ok = false; break; }
+          a = (b ^ (b << 13)) >>> 0; a = (a ^ (a >>> 17)) >>> 0; a = (a ^ (a << 15)) >>> 0;
+        }
+        if (ok) { found.push(x); if (found.length > 200) break; }
+        if (++tick === 4194304) { tick = 0; postMessage({ prog: x - d.from + 1, total: d.to - d.from }); }
+      }
+      postMessage({ done: true, found: found, total: d.to - d.from });
+    };
+  }.toString() + ')()';
+  function stopSeek() { workers.forEach(w => w.terminate()); workers = []; $('sstop').hidden = true; $('sgo').disabled = false; }
+  $('sstop').addEventListener('click', () => { stopSeek(); $('stext').textContent = '中止しました。'; });
+  $('sgo').addEventListener('click', () => {
+    const k = sb.value, ev = evByKey[k], pool = poolOf(k);
+    const cons = [];
+    for (let i = 1; i <= 10; i++) {
+      const v = $('sr' + i).value; if (!v) break;
+      if (v[0] === 'r') cons.push({ rar: Number(v.slice(1)), slot: -1 });
+      else { const id = Number(v.slice(1)), rar = rarOf(id); cons.push({ rar, slot: pool.slots[rar].indexOf(id) }); }
+    }
+    const withCat = cons.filter(c => c.slot >= 0).length;
+    if (cons.length < 3) { $('sres').innerHTML = '<div class="warn">上から順に、3回分以上入力してください。途中を空けると、そこまでの分だけで探します。</div>'; return; }
+    $('sres').innerHTML = withCat < 3 ? '<div class="warn">キャラまで分かる行が少ないため、候補が多く出ます。可能なら、キャラ名を選んでください。</div>' : '';
+    const sizes = { 2: pool.slots[2].length, 3: pool.slots[3].length, 4: pool.slots[4].length, 5: pool.slots[5].length };
+    const W = Math.max(1, Math.min(8, navigator.hardwareConcurrency || 4)), TOTAL = 4294967296, part = Math.ceil(TOTAL / W);
+    const prog = new Array(W).fill(0), all = []; let doneN = 0; const t0 = Date.now();
+    $('sprog').hidden = false; $('sgo').disabled = true; $('sstop').hidden = false;
+    const url = URL.createObjectURL(new Blob([seekSrc], { type: 'text/javascript' }));
+    const update = () => {
+      const sum = prog.reduce((a, b) => a + b, 0), pct = sum / TOTAL;
+      $('sbar').style.width = (pct * 100).toFixed(1) + '%';
+      $('stext').textContent = (pct * 100).toFixed(0) + '% 完了（' + W + ' 並列、経過 ' + ((Date.now() - t0) / 1000).toFixed(0) + ' 秒）';
+    };
+    try {
+      for (let w = 0; w < W; w++) {
+        const wk = new Worker(url); workers.push(wk);
+        wk.onmessage = e => {
+          const m = e.data;
+          if (m.done) { prog[w] = m.total; m.found.forEach(x => all.push(x)); doneN++; update(); if (doneN === W) finish(); }
+          else { prog[w] = m.prog; update(); }
+        };
+        wk.postMessage({ from: w * part, to: Math.min(TOTAL, (w + 1) * part), cons, sizes, rare: ev.r, supa: ev.u, uber: ev.x });
+      }
+    } catch (err) { stopSeek(); $('stext').textContent = 'この表示環境では探索を実行できませんでした。'; }
+    function finish() {
+      stopSeek(); URL.revokeObjectURL(url);
+      const seeds = all.map(x => retreat(x)).sort((a, b) => a - b);
+      $('stext').textContent = '探索が終わりました（' + ((Date.now() - t0) / 1000).toFixed(0) + ' 秒）。';
+      if (!seeds.length) { $('sres').innerHTML = '<div class="warn">一致するシードはありませんでした。ガチャの選択、入力の順番、被りによる列の切り替えを確かめてください。</div>'; return; }
+      const head = seeds.length === 1 ? '一致したシードは 1 件です。' : seeds.length + ' 件が一致しました。回数を増やすと絞れます。';
+      $('sres').innerHTML = '<p class="hint">' + head + '</p>' + seeds.slice(0, 50).map(s => '<div class="sres-item"><span>' + s + '</span><button class="btn sub" type="button" data-use="' + s + '">テーブルで開く</button></div>').join('');
+    }
+  });
+  $('sres').addEventListener('click', e => {
+    const b = e.target.closest('button[data-use]'); if (!b) return;
+    state.seed = b.dataset.use; state.last = 0; state.hist = []; state.ev = sb.value; persist(); render(); showTab('track'); window.scrollTo(0, 0);
+  });
+
+  showTab('track');
+  render();
+})();
+
+</script>
+</body>
+</html>
