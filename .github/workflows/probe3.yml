@@ -1,0 +1,28 @@
+name: probe3
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe3:
+    runs-on: ubuntu-latest
+    steps:
+      - name: clone
+        run: git clone --depth 1 https://gitlab.com/godfat/battle-cats-rolls.git src
+      - name: copy data to probe-data branch
+        run: |
+          mkdir out
+          cp src/build/bc-jp.yaml out/
+          cp src/data/jp/gacha.yaml out/
+          cp src/.gitlab-ci.yml out/
+          cp src/bin/build.rb out/
+          cp -r src/lib out/lib
+          mkdir out/events
+          cp src/data/jp/events/*.tsv out/events/
+          cd out
+          git init -b probe-data
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add .
+          git commit -m "probe data"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" probe-data
