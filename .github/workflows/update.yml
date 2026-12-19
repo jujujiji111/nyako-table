@@ -1,0 +1,33 @@
+name: update
+on:
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install
+        run: pip install pyyaml
+      - name: fetch source data
+        run: git clone --depth 1 https://gitlab.com/godfat/battle-cats-rolls.git /tmp/src
+      - name: update index.html
+        run: python3 scripts/update.py /tmp/src index.html
+      - name: commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "no changes"
+          else
+            git commit -m "Update gacha data"
+            git push
+            gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+          fi
