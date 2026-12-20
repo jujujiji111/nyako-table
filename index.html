@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>にゃんこ シードトラッカー</title>
-<meta name="claude:search" content="にゃんこ大戦争（日本版）のガチャ用シードトラッカー。ガチャを選んでシード値を入れると、A列B列の出目が見える。引いた結果を記録してシードを進められる。複数のガチャ（開催中・プラチナ・レジェンド）をまたいで、狙うキャラを最少のチケットで引くルートを探せる。表のマスをタップしてルートに追加でき。battlecatsstats.com に近い使い方の道具。">
+<meta name="claude:search" content="にゃんこ大戦争（日本版）のガチャ用シードトラッカー。ガチャを選んでシード値を入れると、A列B列の出目が見える。引いた結果を記録してシードを進められる。複数のガチャ（開催中・プラチナ・レジェンド）をまたいで、狙うキャラを全部1回ずつ当て、さらに2回目・3回目も当てるルートを探せる。表のマスをタップしてルートに追加でき。battlecatsstats.com に近い使い方の道具。">
 <style>
 :root{
   --bg:#f6f7f9; --panel:#ffffff; --ink:#141b26; --mute:#64707f; --line:#dde2ea; --soft:#eef1f5;
@@ -133,10 +133,15 @@ td .need{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;col
 td .need.l{background:var(--r5)}
 td .re{cursor:pointer}
 .tapnote{font-size:12px;color:var(--mute);margin:0}
-.chip .tb{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:11px;font-weight:800;padding:1px 5px;line-height:1.3}
-.chip .tb.t1{background:#e4572e;border-color:#e4572e;color:#fff}
-.chip .tb.t2{background:var(--r3);border-color:var(--r3);color:#fff}
-.chip .tb.t3{background:var(--soft)}
+#targets,#rtchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#targets .empty,#rtchips .empty{grid-column:1/-1}
+.chip.tc{display:flex;align-items:center;gap:4px;border-radius:12px;padding:5px 6px 5px 8px;min-width:0}
+.chip.tc .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.tc button{flex:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center;padding:0;border-radius:8px}
+.chip.tc .st{font-size:17px;color:var(--mute)}
+.chip.tc.star{background:#fff1e8;border-color:#e4572e}
+.chip.tc.star .st{color:#e4572e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chip.tc.star{background:#3a2218}}
 td .top2{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
 td .lb{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 td .bd{display:block;font-size:11.5px;font-weight:700;color:var(--r3)}
@@ -248,7 +253,7 @@ input,select,textarea{font-size:16px}
 
     <div class="card" id="routecard" hidden>
       <h2>最短ルートを探す</h2>
-      <p class="hint">複数のガチャをまたいで引き、狙うキャラをできるだけ多く、少ない枚数で引くルートを探します。シード値は上の値を使います。</p>
+      <p class="hint">複数のガチャをまたいで引き、まず全部の目標キャラを最終的に1回ずつ当て、そのうえで2回目・3回目も当てるルートを探します。シード値は上の値を使います。</p>
       <div class="step"><span class="num">1</span><div class="stepbody">
         <h3>対象ガチャ</h3>
         <div class="chips" id="rbchips"></div>
@@ -261,7 +266,7 @@ input,select,textarea{font-size:16px}
         <div id="rtlist" class="tlist" hidden></div>
         <div class="box">
           <b>手持ちのチケット</b>
-          <p class="hint">この枚数の範囲で引いて、狙いのキャラが最も多く出るルートを探します。</p>
+          <p class="hint">この枚数の範囲で、全部の目標を1回ずつ当てたうえで、2回目以降が最も多く出るルートを探します。</p>
           <div class="grid3">
             <div class="f"><label for="bud-r">レアチケット</label><input id="bud-r" type="number" min="0" max="999" inputmode="numeric"></div>
             <div class="f"><label for="bud-p">プラチナ</label><input id="bud-p" type="number" min="0" max="999" inputmode="numeric"></div>
@@ -275,7 +280,7 @@ input,select,textarea{font-size:16px}
         <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input id="legstrict" type="checkbox" style="width:auto;margin-top:4px"><span>レジェンドチケットは、目標の伝説レアが出る場面だけ使う<br><span class="hint">普段はプラチナで引き、レジェンドは目標の伝説レアを引くときだけに使います。</span></span></label>
         <p class="hint">11連の確定枠は計算に入れていません。11連は単発11回と同じ扱いです。</p>
       </div></details>
-      <div class="f"><label for="prio">ルートの選び方</label><select id="prio"><option value="tier">優先順位（Tier1のキャラを最優先、次にTier2、Tier3）</option><option value="rar">高レアリティを優先（伝説レア、超激、激レアの順）</option><option value="cnt">取れるキャラの数を優先</option></select><span class="hint">目標のキャラの左の「Tier」を押すと、Tier1→2→3と変わります。全部は届かないとき、この順で優先します。</span></div>
+      <div class="f"><label for="prio">最優先以外のキャラの優先度</label><select id="prio"><option value="rar">高レアリティを優先（伝説レア、超激、激レアの順）</option><option value="cnt">当たる回数を優先</option></select><span class="hint">目標のキャラの左の「☆」を押すと、最優先キャラ（10体まで）になります。最優先キャラを、3体で終わらず、取れるだけ多く取るルートを探します。そのあとで、ほかのキャラをこの順で優先します。</span></div>
       <button class="btn big" id="rgo" type="button">探索開始</button>
       <div id="rres" aria-live="polite"></div>
     </div>
@@ -448,31 +453,31 @@ function pullOnce(pool, seed, lastId) {
   return { id: id, rar: rar, seed: s, k: k };
 }
 
-/* ---------- ルート探索（複数ガチャをまたいで、狙いのキャラを最少枚数で） ---------- */
+/* ---------- ルート探索（まず全部の目標を最終的に1回ずつ当てることを優先し、そのうえで2回目・3回目を当てる） ---------- */
 function routeSearch(P) {
-  const banners = P.banners, targets = P.targets, budget = P.budget;
-  const T = targets.length;
+  const banners = P.banners, targets = P.targets, budget = P.budget, T = targets.length;
   const big = T > 30;
   const BIT = []; for (let i = 0; i < T; i++) BIT.push(big ? (1n << BigInt(i)) : Math.pow(2, i));
-  const small = T <= 20, M = small ? Math.pow(2, T) : 0;
   const ZERO = big ? 0n : 0;
   function hasBit(m, i) { return big ? (m & BIT[i]) !== 0n : Math.floor(m / BIT[i]) % 2 === 1; }
   function addBit(m, i) { return big ? (m | BIT[i]) : m + BIT[i]; }
-  const tIdx = {}; targets.forEach((id, i) => tIdx[id] = i);
   const total = budget.r + budget.p + budget.l;
-  const LEN = Math.min(total, 600) * 5 + 60;
+  const LEN = Math.min(total, 1500) * 5 + 60;
   const st = new Array(LEN + 4);
   let x = P.seed;
   for (let i = 0; i < st.length; i++) { x = adv(x); st[i] = x; }
+  const tIdx = {}; targets.forEach((id, i) => tIdx[id] = i);
   const wc = P.mode === 'save' ? { r: 1, p: 20, l: 20 } : { r: 1, p: 1, l: 1 };
+  const BEAM = P.beam || 3000, limit = P.limitMs || 25000, t0 = Date.now();
+  let approx = false;
   const vc = new Map();
   function valOf(m) {
     let v = vc.get(m);
     if (v === undefined) { v = 0; for (let i = 0; i < T; i++) if (hasBit(m, i)) v += P.weights[i]; vc.set(m, v); }
     return v;
   }
-  const BEAM = T > 30 ? 2000 : T > 8 ? 3000 : 0;
-
+  /* 評価は2段階：(1) 1回以上当たった目標の得点 valOf(mask)、(2) 同点なら2回目以降に当たった得点 v */
+  function better(m1, v1, m2, v2) { const a = valOf(m1), b = valOf(m2); return a !== b ? a > b : v1 > v2; }
   const baseCache = banners.map(() => new Map());
   function outcome(bi, q, lastKey) {
     const pool = banners[bi].pool;
@@ -492,82 +497,65 @@ function routeSearch(P) {
     }
     return b;
   }
-
   const layers = new Array(LEN);
   for (let i = 0; i < LEN; i++) layers[i] = new Map();
   function insert(q, lk, m, e) {
-    const mp = layers[q], key = small ? lk * M + m : lk + '_' + m;
-    const g = mp.get(key);
-    if (!g) { mp.set(key, { m: m, lk: lk, arr: [e] }); return; }
-    const arr = g.arr;
+    const key = lk + '_' + m;
+    let arr = layers[q].get(key);
+    if (!arr) { layers[q].set(key, [e]); return; }
     for (let i = 0; i < arr.length; i++) {
       const o = arr[i];
-      if (o.r <= e.r && o.p <= e.p && o.l <= e.l) return;
+      if (o.r <= e.r && o.p <= e.p && o.l <= e.l && o.v >= e.v) return;
     }
     for (let i = arr.length - 1; i >= 0; i--) {
       const o = arr[i];
-      if (e.r <= o.r && e.p <= o.p && e.l <= o.l) arr.splice(i, 1);
+      if (e.r <= o.r && e.p <= o.p && e.l <= o.l && e.v >= o.v) arr.splice(i, 1);
     }
     arr.push(e);
   }
-  insert(0, P.lastKey || 0, ZERO, { r: 0, p: 0, l: 0, prev: null, step: null });
-
-  let best = null, bestVal = -1, bestCost = 0, bestQ = 0, visited = 0;
+  insert(0, P.lastKey || 0, ZERO, { r: 0, p: 0, l: 0, v: 0, m: ZERO, lk: P.lastKey || 0, prev: null, step: null });
+  let best = null, bestCost = 0, bestQ = 0, visited = 0;
   for (let q = 0; q < LEN; q++) {
     const mp = layers[q];
     if (!mp.size) continue;
     let list = [];
-    mp.forEach(function (g) { list.push(g); });
-    if (BEAM) {
-      let cnt = 0;
-      list.forEach(function (g) { cnt += g.arr.length; });
-      if (cnt > BEAM) {
-        const flat = [];
-        list.forEach(function (g) { const v = valOf(g.m); g.arr.forEach(function (e) { flat.push([g, e, v, wc.r * e.r + wc.p * e.p + wc.l * e.l]); }); });
-        flat.sort(function (a, b) { return b[2] - a[2] || a[3] - b[3]; });
-        const ng = new Map();
-        for (let i = 0; i < BEAM; i++) {
-          const f = flat[i]; let n = ng.get(f[0]);
-          if (!n) { n = { m: f[0].m, lk: f[0].lk, arr: [] }; ng.set(f[0], n); }
-          n.arr.push(f[1]);
-        }
-        list = Array.from(ng.values());
-      }
+    mp.forEach(function (arr) { for (let i = 0; i < arr.length; i++) list.push(arr[i]); });
+    if (list.length > BEAM) {
+      list.sort(function (a, b) {
+        const va = valOf(a.m), vb = valOf(b.m);
+        return vb - va || b.v - a.v || (wc.r * a.r + wc.p * a.p + wc.l * a.l) - (wc.r * b.r + wc.p * b.p + wc.l * b.l);
+      });
+      list = list.slice(0, BEAM); approx = true;
     }
-    for (let gi = 0; gi < list.length; gi++) {
-      const g = list[gi], mask = g.m, lastKey = g.lk, arr = g.arr, val = valOf(mask);
-      for (let ai = 0; ai < arr.length; ai++) {
-        const e = arr[ai];
-        visited++;
-        const cost = wc.r * e.r + wc.p * e.p + wc.l * e.l;
-        if (val > bestVal || (val === bestVal && (cost < bestCost || (cost === bestCost && q < bestQ)))) {
-          best = e; bestVal = val; bestCost = cost; bestQ = q;
-        }
-        for (let bi = 0; bi < banners.length; bi++) {
-          const c = banners[bi].cost;
-          if (e[c] + 1 > budget[c]) continue;
-          const o = outcome(bi, q, lastKey);
-          if (!o || o.nq + 2 >= LEN) continue;
-          if (c === 'l' && P.legStrict && !(o.rar === 5 && tIdx[o.id] !== undefined)) continue;
-          let nm = mask;
-          const ti = tIdx[o.id];
-          if (ti !== undefined && !hasBit(mask, ti)) nm = addBit(mask, ti);
-          const ne = { r: e.r + (c === 'r' ? 1 : 0), p: e.p + (c === 'p' ? 1 : 0), l: e.l + (c === 'l' ? 1 : 0), prev: e, step: { bi: bi, q: q, id: o.id, rar: o.rar, nq: o.nq, dupe: o !== baseCache[bi].get(q) } };
-          insert(o.nq, o.rar === 2 ? o.id : 0, nm, ne);
-        }
+    for (let ai = 0; ai < list.length; ai++) {
+      const e = list[ai];
+      visited++;
+      const cost = wc.r * e.r + wc.p * e.p + wc.l * e.l;
+      if (!best || better(e.m, e.v, best.m, best.v) || (valOf(e.m) === valOf(best.m) && e.v === best.v && (cost < bestCost || (cost === bestCost && q < bestQ)))) { best = e; bestCost = cost; bestQ = q; }
+      for (let bi = 0; bi < banners.length; bi++) {
+        const cc = banners[bi].cost;
+        if (e[cc] + 1 > budget[cc]) continue;
+        const o = outcome(bi, q, e.lk);
+        if (!o || o.nq + 2 >= LEN) continue;
+        const ti = tIdx[o.id];
+        if (cc === 'l' && P.legStrict && !(o.rar === 5 && ti !== undefined)) continue;
+        let nm = e.m, nv = e.v;
+        const gain = ti !== undefined;
+        if (gain) { if (hasBit(e.m, ti)) nv += P.weights[ti]; else nm = addBit(e.m, ti); }
+        const nlk = o.rar === 2 ? o.id : 0;
+        insert(o.nq, nlk, nm, { r: e.r + (cc === 'r' ? 1 : 0), p: e.p + (cc === 'p' ? 1 : 0), l: e.l + (cc === 'l' ? 1 : 0), v: nv, m: nm, lk: nlk, prev: e, step: { bi: bi, q: q, id: o.id, rar: o.rar, nq: o.nq, dupe: o !== baseCache[bi].get(q), gain: gain } });
       }
+      if ((visited & 255) === 0 && Date.now() - t0 > limit) { approx = true; q = LEN; break; }
     }
-    layers[q] = null;
+    if (q < LEN) layers[q] = null;
   }
   const steps = [];
   for (let e = best; e && e.step; e = e.prev) steps.push(e.step);
   steps.reverse();
-  let hit = 0;
-  const got = {};
-  steps.forEach(function (s) { if (tIdx[s.id] !== undefined && !got[s.id]) { got[s.id] = true; s.first = true; hit++; } });
-  return { steps: steps, endQ: bestQ, r: best ? best.r : 0, p: best ? best.p : 0, l: best ? best.l : 0, hit: hit, visited: visited, approx: BEAM > 0 };
+  const got = {}; let hits = 0;
+  steps.forEach(function (s) { if (s.gain) { got[s.id] = (got[s.id] || 0) + 1; hits++; } });
+  return { steps: steps, endQ: bestQ, r: best ? best.r : 0, p: best ? best.p : 0, l: best ? best.l : 0, hit: Object.keys(got).length, hits: hits, visited: visited, approx: approx };
 }
-
 
 /* ---------- 引けるマスの判定（レアは無制限、プラチナ・レジェンドは枚数の範囲で） ---------- */
 function reachMap(P) {
@@ -641,7 +629,7 @@ function reachMap(P) {
     hist: Array.isArray(saved.hist) ? saved.hist.slice(0, 200) : [],
     rb: Array.isArray(saved.rb) ? saved.rb : [],
     budget: Object.assign({ r: 200, p: 5, l: 0 }, saved.budget || {}),
-    mode: saved.mode || 'total', prio: saved.prio || 'rar', tiers: (saved.tiers && typeof saved.tiers === 'object') ? saved.tiers : {},
+    mode: saved.mode || 'total', prio: (saved.prio === 'rar' || saved.prio === 'cnt') ? saved.prio : 'rar', stars: Array.isArray(saved.stars) ? saved.stars.map(Number).slice(0, 10) : [],
     legstrict: saved.legstrict !== false, slots: saved.slots || {}, mac: Object.assign({ store: 60, gap: 300 }, saved.mac || {})
   };
   const persist = () => { try { localStorage.setItem('bcst2', JSON.stringify(state)); } catch (e) {} };
@@ -808,12 +796,12 @@ function reachMap(P) {
 
   /* ---------- 目標キャラ ---------- */
   const has = id => state.targets.indexOf(id) >= 0;
-  function toggleTarget(id) {
+  function toggleTarget(id, anchor) {
     const i = state.targets.indexOf(id);
-    if (i >= 0) state.targets.splice(i, 1);
+    if (i >= 0) { state.targets.splice(i, 1); const si = state.stars.indexOf(id); if (si >= 0) state.stars.splice(si, 1); }
     else if (state.targets.length >= 100) { toast('目標は100体までです'); return; }
     else state.targets.push(id);
-    persist(); render(); renderRoute();
+    persist(); render(anchor, renderRoute);
   }
   const FEAT = {
     '超ネコ祭': '幼獣ガオ、巫女姫ミタマ、幼傑ダルターニャ、厄災の子キャスリィ、幼獣ガル、踊り子イズ、運命の子フォノ、幼天女ルーナ、幼騎士ルーノ'.split('、'),
@@ -894,9 +882,11 @@ function reachMap(P) {
     });
     return h || '<span class="empty">該当するキャラがありません</span>';
   }
-  const tierOf = id => { const t = Number(state.tiers[id]); return t >= 1 && t <= 3 ? t : 1; };
+  const starOf = id => state.stars.indexOf(id) >= 0;
   function chipsHtml() {
-    return state.targets.length ? state.targets.slice().sort((a, b) => tierOf(a) - tierOf(b)).map(id => '<span class="chip r' + rarOf(id) + '"><button type="button" class="tb t' + tierOf(id) + '" data-tier="' + id + '" aria-label="優先度を変える">Tier' + tierOf(id) + '</button>' + esc(nameOf(id)) + '<button type="button" data-rm="' + id + '" aria-label="外す">×</button></span>').join('') : '<span class="empty">キャラを選ぶと、表で目印を付けて、ルート探索の目標になります。</span>';
+    if (!state.targets.length) return '<span class="empty">キャラを選ぶと、表で目印を付けて、ルート探索の目標になります。</span>';
+    const ord = state.targets.filter(starOf).concat(state.targets.filter(id => !starOf(id)));
+    return ord.map(id => '<span class="chip tc r' + rarOf(id) + (starOf(id) ? ' star' : '') + '" title="' + esc(nameOf(id)) + '"><button type="button" class="st" data-star="' + id + '" aria-pressed="' + starOf(id) + '" aria-label="最優先にする">' + (starOf(id) ? '★' : '☆') + '</button><span class="nm">' + esc(nameOf(id)) + '</span><button type="button" data-rm="' + id + '" aria-label="外す">×</button></span>').join('');
   }
   let catShow = false, tsearch = '';
   function renderCats() {
@@ -911,16 +901,31 @@ function reachMap(P) {
   }
   $('catshow').addEventListener('click', () => { catShow = !catShow; renderCats(); });
   $('tsearch').addEventListener('input', e => { tsearch = e.target.value.trim(); renderCats(); });
-  $('tlist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggleTarget(Number(b.dataset.id)); });
+  $('tlist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggleTarget(Number(b.dataset.id), $('tlist')); });
   $('targets').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (b) toggleTarget(Number(b.dataset.rm)); });
   ['targets', 'rtchips'].forEach(i => $(i).addEventListener('click', e => {
-    const b = e.target.closest('button[data-tier]'); if (!b) return;
-    const id = Number(b.dataset.tier); state.tiers[id] = tierOf(id) % 3 + 1; persist(); render(); renderRoute();
+    const b = e.target.closest('button[data-star]'); if (!b) return;
+    const id = Number(b.dataset.star), k = state.stars.indexOf(id);
+    if (k >= 0) state.stars.splice(k, 1);
+    else if (state.stars.length >= 10) { toast('最優先は10体までです'); return; }
+    else state.stars.push(id);
+    persist(); render(null, renderRoute);
   }));
   $('legbtn').addEventListener('click', () => { const o = $('legend').hidden; $('legend').hidden = !o; $('legbtn').setAttribute('aria-expanded', String(o)); });
 
   /* ---------- 抽選結果の表 ---------- */
-  function render() { const sy = window.scrollY; render0(); window.scrollTo(0, sy); requestAnimationFrame(() => window.scrollTo(0, sy)); }
+  /* anchor を渡すと、その要素が画面の同じ位置に残るようにスクロールを合わせる（上のチップが増えて、下のリストやマスが少しずつ下にずれるのを防ぐ）。
+     anchor の中身のスクロール位置も保つ。extra は、描き直しの直後に一緒に実行したい処理 */
+  function render(anchor, extra) {
+    const sy = window.scrollY, a = anchor || null;
+    const top = a ? a.getBoundingClientRect().top : 0, inT = a ? a.scrollTop : 0, inL = a ? a.scrollLeft : 0;
+    render0(); if (extra) extra();
+    const fix = () => {
+      if (a) { a.scrollTop = inT; a.scrollLeft = inL; const d = a.getBoundingClientRect().top - top; if (d) window.scrollBy(0, d); }
+      else window.scrollTo(0, sy);
+    };
+    fix(); requestAnimationFrame(fix);
+  }
   function render0() {
     const k = state.ev, ev = evByKey[k], pool = poolOf(k);
     renderPicker(); renderSeed(); renderHist(); renderCats();
@@ -995,7 +1000,7 @@ function reachMap(P) {
     if (!had && state.rb.length && !rbList().some(k => poolOf(k).slots[rarOf(id)].indexOf(id) >= 0)) {
       state.rb.push(state.ev); persist();
     }
-    toggleTarget(id);
+    toggleTarget(id, $('tbl'));
     toast(had ? nameOf(id) + ' をルートから外しました' : nameOf(id) + ' をルートに追加しました（探索で、このキャラを手に入れるルートを探します）');
   });
   $('more').addEventListener('click', () => { state.count = Math.min(2000, state.count + 100); persist(); render(); });
@@ -1039,7 +1044,7 @@ function reachMap(P) {
   $('rbadd').addEventListener('change', e => { if (!e.target.value) return; state.rb.push(e.target.value); persist(); renderRoute(); renderRtList(); });
   $('rbchips').addEventListener('click', e => { const b = e.target.closest('button[data-rbrm]'); if (!b) return; state.rb = state.rb.filter(k => k !== b.dataset.rbrm); persist(); renderRoute(); });
   $('rtchips').addEventListener('click', e => { const b = e.target.closest('button[data-rm]'); if (b) toggleTarget(Number(b.dataset.rm)); });
-  $('rtlist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggleTarget(Number(b.dataset.id)); });
+  $('rtlist').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggleTarget(Number(b.dataset.id), $('rtlist')); });
   $('rtsearch').addEventListener('input', renderRtList);
   ['r', 'p', 'l'].forEach(c => $('bud-' + c).addEventListener('input', e => { const v = Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))); state.budget[c] = v; persist(); }));
   $('quickr').addEventListener('click', e => { const b = e.target.closest('button[data-q]'); if (!b) return; state.budget.r = Number(b.dataset.q); persist(); renderRoute(); });
@@ -1048,6 +1053,7 @@ function reachMap(P) {
   $('legstrict').addEventListener('change', e => { state.legstrict = e.target.checked; persist(); });
 
   const workerSrc = [adv, digRarity, newCell, reroll, routeSearch].map(f => f.toString()).join('\n') + '\nonmessage=function(e){postMessage(routeSearch(e.data));};';
+  const runSearch = P => routeSearch(P);
   let rworker = null;
   $('rgo').addEventListener('click', () => {
     const out = $('rres');
@@ -1063,7 +1069,7 @@ function reachMap(P) {
     const P = {
       seed: seedNum(), lastKey: state.last > 0 && rarOf(state.last) === 2 ? state.last : 0,
       banners: banners.map(b => ({ name: b.name, pool: b.pool, cost: b.cost })),
-      targets: state.targets.slice(), weights: state.targets.map(id => state.prio === 'rar' ? wr[rarOf(id)] : state.prio === 'tier' ? [0, 1000000, 1000, 1][tierOf(id)] : 1),
+      targets: state.targets.slice(), weights: state.targets.map(id => (starOf(id) ? 10000000 : 0) + (state.prio === 'rar' ? wr[rarOf(id)] : 1)),
       budget: { r: bud.r, p: bud.p, l: bud.l }, mode: state.mode, legStrict: state.legstrict
     };
     if (rworker) { rworker.terminate(); rworker = null; }
@@ -1074,9 +1080,9 @@ function reachMap(P) {
       const url = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }));
       rworker = new Worker(url);
       rworker.onmessage = e => { URL.revokeObjectURL(url); rworker.terminate(); rworker = null; done(e.data); };
-      rworker.onerror = () => { URL.revokeObjectURL(url); rworker = null; setTimeout(() => done(routeSearch(P)), 20); };
+      rworker.onerror = () => { URL.revokeObjectURL(url); rworker = null; setTimeout(() => done(runSearch(P)), 20); };
       rworker.postMessage(P);
-    } catch (err) { setTimeout(() => done(routeSearch(P)), 20); }
+    } catch (err) { setTimeout(() => done(runSearch(P)), 20); }
     rres_t0 = t0;
   });
   let rres_t0 = 0;
@@ -1086,19 +1092,24 @@ function reachMap(P) {
     lastRoute = { r: r, banners: banners };
     const T = state.targets, got = {};
     r.steps.forEach(s => { got[s.id] = s; });
-    const nGot = T.filter(id => got[id]).length, all = nGot === T.length;
+    const cntOf = {}; r.steps.forEach(s => { cntOf[s.id] = (cntOf[s.id] || 0) + 1; });
+    const nGot = T.filter(id => cntOf[id] > 0).length, nHits = T.reduce((a, id) => a + (cntOf[id] || 0), 0), all = nGot === T.length;
+    const stars = T.filter(starOf), nStar = stars.filter(id => cntOf[id] > 0).length;
     const out = $('rres');
     if (!r.steps.length) { out.innerHTML = '<div class="warn">この予算では、目標のキャラに届くルートが見つかりませんでした。チケットを増やすか、対象ガチャを追加してみてください。</div>'; return; }
     const cnt = [];
     if (r.r) cnt.push('<small>レア</small>' + r.r + '枚'); if (r.p) cnt.push('<small>プラチナ</small>' + r.p + '枚'); if (r.l) cnt.push('<small>レジェンド</small>' + r.l + '枚');
     let h = '<div class="rescard' + (all ? '' : ' part') + '"><h3>探索結果 <span class="badge' + (all ? '' : ' part') + '">' + (all ? '予算内' : '一部のみ') + '</span></h3>';
     h += '<div class="tot">' + cnt.join(' ＋ ') + '</div>';
-    if (T.length > 8) h += '<div class="hint">目標が多いため、近似の探索です。最短でない場合があります。</div>';
+    if (r.approx) h += '<div class="hint">候補が多いため、近似の探索です。最善でない場合があります。</div>';
     h += '<div class="hint">全部で ' + r.steps.length + ' 回。引き終わると、次の抽選は ' + lab(r.endQ) + ' になります。</div>';
-    h += '<div class="hitrow"><span class="ok">✓</span> 目標 ' + nGot + '/' + T.length + ' 達成</div>';
-    T.forEach(id => {
-      const s = got[id], idx = s ? r.steps.indexOf(s) + 1 : 0;
-      h += '<div class="hitrow">' + (s ? '<span class="ok">✓</span> ' + esc(nameOf(id)) + '：' + idx + '回目（' + esc(banners[s.bi].name) + '、' + lab(s.q) + '）' : '<span style="color:var(--danger);font-weight:800">✗</span> ' + esc(nameOf(id)) + '：この予算では届きません') + '</div>';
+    h += '<div class="hitrow"><span class="ok">✓</span> 目標 ' + nGot + '/' + T.length + ' 体に当たり、当たりは合計 ' + nHits + ' 回です</div>';
+    if (stars.length) h += '<div class="hitrow"><span class="ok">★</span> 最優先 ' + nStar + '/' + stars.length + ' 体' + (stars.length >= 3 && nStar < 3 ? '（この予算では3体に届きません）' : '') + '</div>';
+    stars.concat(T.filter(id => !starOf(id))).forEach(id => {
+      const s = got[id], c = cntOf[id] || 0, mk = starOf(id) ? '★ ' : '';
+      if (!s) { h += '<div class="hitrow"><span style="color:var(--danger);font-weight:800">✗</span> ' + mk + esc(nameOf(id)) + '：この予算では届きません</div>'; return; }
+      const nums = []; r.steps.forEach((t, k) => { if (t.id === id) nums.push(k + 1); });
+      h += '<div class="hitrow"><span class="ok">✓</span> ' + mk + esc(nameOf(id)) + '：' + c + '回（' + nums.map(n => n + '回目').join('、') + '）</div>';
     });
     let a = 0;
     h += '<div style="margin-top:4px"><b style="font-size:14px">引く順番</b></div>';
@@ -1108,8 +1119,10 @@ function reachMap(P) {
       a = b + 1;
     }
     h += '<details><summary style="cursor:pointer;font-weight:700;padding:6px 0">1回ごとの結果を見る</summary><div class="plist">';
+    const runC = {};
     r.steps.forEach((s, i) => {
-      h += '<span class="i">' + (i + 1) + '</span><span class="' + (got[s.id] === s && T.indexOf(s.id) >= 0 ? 't' : '') + '">' + esc(s.id < 0 ? '該当なし' : nameOf(s.id)) + (T.indexOf(s.id) >= 0 && got[s.id] === s ? ' ✓' : '') + (s.dupe ? '<span class="d">（被り直し）</span>' : '') + '</span><span class="d">' + esc(banners[s.bi].name.slice(0, 50)) + '・' + lab(s.q) + '</span>';
+      runC[s.id] = (runC[s.id] || 0) + 1;
+      h += '<span class="i">' + (i + 1) + '</span><span class="' + (s.gain ? 't' : '') + '">' + esc(s.id < 0 ? '該当なし' : nameOf(s.id)) + (s.gain ? (runC[s.id] > 1 ? ' ✓（' + runC[s.id] + '体目）' : ' ✓') : '') + (s.dupe ? '<span class="d">（被り直し）</span>' : '') + '</span><span class="d">' + esc(banners[s.bi].name.slice(0, 50)) + '・' + lab(s.q) + '</span>';
     });
     h += '</div></details>';
     h += '<p class="hint">計算の目安：' + (Date.now() - rres_t0) + 'ミリ秒。引くたびにシードが進むため、実際に引いたら上の「引いた」で記録してください。</p></div>';
