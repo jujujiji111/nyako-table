@@ -637,7 +637,7 @@ function reachMap(P) {
     hist: Array.isArray(saved.hist) ? saved.hist.slice(0, 200) : [],
     rb: Array.isArray(saved.rb) ? saved.rb : [],
     budget: Object.assign({ r: 200, p: 5, l: 0 }, saved.budget || {}),
-    mode: saved.mode || 'total', prio: (saved.prio === 'rar' || saved.prio === 'cnt') ? saved.prio : 'rar', stars: Array.isArray(saved.stars) ? saved.stars.map(Number).slice(0, 10) : [],
+    mode: saved.mode || 'total', prio: (saved.prio === 'rar' || saved.prio === 'cnt') ? saved.prio : 'rar', stars: Array.isArray(saved.stars) ? saved.stars.map(Number).slice(0, 10) : [], route: (saved.route && typeof saved.route === 'object') ? saved.route : null,
     legstrict: saved.legstrict !== false, slots: saved.slots || {}, mac: Object.assign({ store: 60, gap: 300 }, saved.mac || {})
   };
   const persist = () => { try { localStorage.setItem('bcst2', JSON.stringify(state)); } catch (e) {} };
@@ -1096,8 +1096,15 @@ function reachMap(P) {
   let rres_t0 = 0;
   function lab(q) { return 'AB'[q % 2] + (Math.floor(q / 2) + 1); }
   let lastRoute = null, routeDone = 0;
-  function showRoute(r, banners) {
-    lastRoute = { r: r, banners: banners }; routeDone = 0;
+  function showRoute(r, banners, rs) {
+    lastRoute = { r: r, banners: banners };
+    const ms = rs ? rs.ms : Date.now() - rres_t0;
+    if (rs) routeDone = rs.done;
+    else {
+      routeDone = 0;
+      state.route = r.steps.length ? { r: r, banners: banners.map(b => ({ key: b.key, name: b.name, cost: b.cost, g: b.g })), bs: seedNum(), bl: state.last, es: String(state.seed), el: state.last, ht: [], done: 0, detached: false, ms: ms } : null;
+      persist();
+    }
     const T = state.targets, got = {};
     r.steps.forEach(s => { got[s.id] = s; });
     const cntOf = {}; r.steps.forEach(s => { cntOf[s.id] = (cntOf[s.id] || 0) + 1; });
@@ -1143,7 +1150,7 @@ function reachMap(P) {
       h += '<span class="i" data-done="' + (i + 1) + '">' + (i + 1) + '</span><span data-done="' + (i + 1) + '" class="' + (s.gain ? 't' : '') + '">' + esc(s.id < 0 ? '該当なし' : nameOf(s.id)) + (s.gain ? (runC[s.id] > 1 ? ' ✓（' + runC[s.id] + '体目）' : ' ✓') : '') + (s.dupe ? '<span class="d">（被り直し）</span>' : '') + '</span><span class="d" data-done="' + (i + 1) + '">' + esc(banners[s.bi].name.slice(0, 50)) + '・' + lab(s.q) + '</span>';
     });
     h += '</div></details>';
-    h += '<p class="hint">計算の目安：' + (Date.now() - rres_t0) + 'ミリ秒。引くたびにシードが進むため、実際に引いたら上の「引いた」で記録してください。</p></div>';
+    h += '<p class="hint">計算の目安：' + ms + 'ミリ秒。引いた項目を押すと、そこまでガチャ結果（シード）も進みます。間違えたら、薄い項目を押して戻してください。</p></div>';
     out.innerHTML = h + macroBox(r, banners);
     applyDone();
   }
@@ -1151,19 +1158,57 @@ function reachMap(P) {
   function applyDone() {
     document.querySelectorAll('#rres [data-done]').forEach(el => el.classList.toggle('dn', Number(el.dataset.done) <= routeDone));
     const p = $('rprog'); if (!p || !lastRoute) return;
-    p.textContent = routeDone ? 'ここまで引いた：' + routeDone + '回目（全' + lastRoute.r.steps.length + '回）' : '引いた項目を押すと、そこまで薄くなります。';
+    p.textContent = (routeDone ? 'ここまで引いた：' + routeDone + '回目（全' + lastRoute.r.steps.length + '回）' : '引いた項目を押すと、そこまで薄くなり、ガチャ結果も進みます。') + (state.route && state.route.detached ? '（ガチャ結果とは連動していません）' : '');
   }
   $('rres').addEventListener('click', e => {
     if (!lastRoute) return;
-    if (e.target.closest('button[data-rdreset]')) { routeDone = 0; applyDone(); return; }
+    if (e.target.closest('button[data-rdreset]')) { setProgress(0); return; }
     const el = e.target.closest('[data-done]'); if (!el) return;
     const n = Number(el.dataset.done);
     if (n <= routeDone) {
       const vals = Array.from(new Set(Array.from(document.querySelectorAll('#rres [data-done]')).map(x => Number(x.dataset.done)))).sort((x, y) => x - y);
-      routeDone = vals.filter(v => v < n).pop() || 0;
-    } else routeDone = n;
-    applyDone();
+      setProgress(vals.filter(v => v < n).pop() || 0);
+    } else setProgress(n);
   });
+  /* 目印を n 回目まで進める（または戻す）。ガチャ結果（シード・履歴）も、ルートの最初の状態から n 回分だけ進んだ状態にそろえる */
+  function setProgress(n) {
+    const rt = state.route; if (!rt || !lastRoute) { routeDone = n; applyDone(); return true; }
+    const r = lastRoute.r, banners = lastRoute.banners;
+    if (!rt.detached) {
+      const intact = String(state.seed) === rt.es && state.last === rt.el && rt.ht.every((t, i) => state.hist[i] && state.hist[i].t === t);
+      if (!intact) { rt.detached = true; toast('シードや履歴がほかで変わったため、目印だけ付けます（ガチャ結果は動きません）'); }
+    }
+    if (!rt.detached) {
+      let seed = rt.bs, last = rt.bl;
+      const groups = [];
+      for (let i = 0; i < n; i++) {
+        const st = r.steps[i], b = banners[st.bi], res = pullOnce(poolOf(b.key), seed, last);
+        if (res.id !== st.id) { toast('ルートの途中でキャラが合いません。シードが変わっていないか確認してください'); return false; }
+        let g = groups[groups.length - 1];
+        if (!g || g.k !== b.key) { g = { k: b.key, s0: seed, l0: last, ids: [] }; groups.push(g); }
+        g.ids.push(res.id); seed = res.seed; last = res.id;
+      }
+      state.hist.splice(0, rt.ht.length);
+      const now = Date.now();
+      groups.forEach((g, i) => state.hist.unshift({ t: now + i, k: g.k, title: g.ids.length === 1 ? '1回' : '単発' + g.ids.length + '回', s0: g.s0, l0: g.l0, ids: g.ids }));
+      if (state.hist.length > 200) state.hist.length = 200;
+      rt.ht = state.hist.slice(0, groups.length).map(h => h.t);
+      state.seed = String(seed); state.last = last; rt.es = state.seed; rt.el = last;
+      render();
+    }
+    routeDone = n; rt.done = n; persist(); applyDone();
+    return true;
+  }
+  /* 開き直したとき、保存していたルートと目印を戻す */
+  function restoreRoute() {
+    const rt = state.route;
+    try {
+      if (!rt || !rt.r || !Array.isArray(rt.r.steps) || !rt.r.steps.length || !Array.isArray(rt.banners) || !Array.isArray(rt.ht)) { state.route = null; return; }
+      if (!rt.banners.every(b => evByKey[b.key]) || !rt.r.steps.every(st => rt.banners[st.bi])) { state.route = null; persist(); return; }
+      rt.done = Math.max(0, Math.min(rt.r.steps.length, Math.floor(Number(rt.done)) || 0));
+      showRoute(rt.r, rt.banners, rt);
+    } catch (err) { state.route = null; lastRoute = null; }
+  }
 
   /* ---------- LDPlayer のマクロ ---------- */
   const MAC = JSON.parse(document.getElementById('macros').textContent);
@@ -1261,20 +1306,9 @@ function reachMap(P) {
     }
   });
   function applyRoute() {
-    const r = lastRoute.r, banners = lastRoute.banners;
-    let seed = seedNum(), last = state.last;
-    const groups = [];
-    for (let i = 0; i < r.steps.length; i++) {
-      const s = r.steps[i], b = banners[s.bi], res = pullOnce(poolOf(b.key), seed, last);
-      if (res.id !== s.id) { toast('ルートの途中でキャラが合いません。シードが変わっていないか確認してください'); return; }
-      let g = groups[groups.length - 1];
-      if (!g || g.k !== b.key) { g = { k: b.key, s0: seed, l0: last, ids: [] }; groups.push(g); }
-      g.ids.push(res.id); seed = res.seed; last = res.id;
-    }
-    const now = Date.now();
-    groups.forEach((g, i) => state.hist.unshift({ t: now + i, k: g.k, title: g.ids.length === 1 ? '1回' : '単発' + g.ids.length + '回', s0: g.s0, l0: g.l0, ids: g.ids }));
-    if (state.hist.length > 200) state.hist.length = 200;
-    state.seed = String(seed); state.last = last; lastRoute = null; $('rres').innerHTML = '<p class="hint">ルートの ' + r.steps.length + ' 回分を記録して、シードを進めました。</p>';
+    const r = lastRoute.r;
+    if (!setProgress(r.steps.length)) return;
+    state.route = null; lastRoute = null; $('rres').innerHTML = '<p class="hint">ルートの ' + r.steps.length + ' 回分を記録して、シードを進めました。</p>';
     persist(); render(); toast('シードを進めました');
   }
   window.__bcMacro = { state: state, plan: macroPlan, build: macroBuild, last: () => lastRoute };
@@ -1379,6 +1413,7 @@ function reachMap(P) {
 
   showTab('track');
   render();
+  restoreRoute();
 })();
 
 </script>
