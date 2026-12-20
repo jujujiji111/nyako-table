@@ -180,6 +180,14 @@ details.adv .inner{padding:0 12px 12px;display:grid;gap:10px}
 .seg{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px dotted var(--line);font-size:14px}
 .seg .k{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px;min-width:6.5em}
 .hitrow{font-size:14px}
+#rres [data-done]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s}
+#rres .dn{opacity:.35}
+.seg.hit{border-top:0;padding:3px 0 3px 14px;font-size:13.5px}
+.seg.hit .k{min-width:4.5em}
+.seg.hit .nm{font-weight:700}
+.seg.hit .nm.p{color:#e4572e}
+.rprog{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:2px 0 4px}
+.rprog button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:3px 9px;font-size:12px}
 .hitrow .ok{color:var(--hitline);font-weight:800}
 .plist{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;font-size:13.5px;max-height:340px;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:10px}
 .plist .i{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
@@ -1087,9 +1095,9 @@ function reachMap(P) {
   });
   let rres_t0 = 0;
   function lab(q) { return 'AB'[q % 2] + (Math.floor(q / 2) + 1); }
-  let lastRoute = null;
+  let lastRoute = null, routeDone = 0;
   function showRoute(r, banners) {
-    lastRoute = { r: r, banners: banners };
+    lastRoute = { r: r, banners: banners }; routeDone = 0;
     const T = state.targets, got = {};
     r.steps.forEach(s => { got[s.id] = s; });
     const cntOf = {}; r.steps.forEach(s => { cntOf[s.id] = (cntOf[s.id] || 0) + 1; });
@@ -1112,22 +1120,50 @@ function reachMap(P) {
       h += '<div class="hitrow"><span class="ok">✓</span> ' + mk + esc(nameOf(id)) + '：' + c + '回（' + nums.map(n => n + '回目').join('、') + '）</div>';
     });
     let a = 0;
+    const ordOf = [], seenC = {};
+    r.steps.forEach((t, k) => { if (t.gain) { seenC[t.id] = (seenC[t.id] || 0) + 1; ordOf[k] = seenC[t.id]; } });
     h += '<div style="margin-top:4px"><b style="font-size:14px">引く順番</b></div>';
+    h += '<div class="rprog"><span id="rprog"></span><button type="button" data-rdreset="1">最初に戻す</button></div>';
     while (a < r.steps.length) {
       let b = a; while (b + 1 < r.steps.length && r.steps[b + 1].bi === r.steps[a].bi) b++;
-      h += '<div class="seg"><span class="k">' + (a + 1) + '〜' + (b + 1) + '回目</span><span><b>' + esc(banners[r.steps[a].bi].name) + '</b> を ' + (b - a + 1) + '回' + (banners[r.steps[a].bi].g ? '<span class="hint">（確定枠は考慮外）</span>' : '') + '</span></div>';
+      h += '<div class="seg" data-done="' + (b + 1) + '"><span class="k">' + (a + 1) + '〜' + (b + 1) + '回目</span><span><b>' + esc(banners[r.steps[a].bi].name) + '</b> を ' + (b - a + 1) + '回' + (banners[r.steps[a].bi].g ? '<span class="hint">（確定枠は考慮外）</span>' : '') + '</span></div>';
+      let any = false;
+      for (let k = a; k <= b; k++) {
+        const t = r.steps[k]; if (!t.gain) continue;
+        any = true;
+        h += '<div class="seg hit" data-done="' + (k + 1) + '"><span class="k">' + (k + 1) + '回目</span><span class="nm' + (starOf(t.id) ? ' p' : '') + '">' + (starOf(t.id) ? '★ ' : '') + esc(nameOf(t.id)) + '</span><span class="hint">' + (ordOf[k] > 1 ? ordOf[k] + '体目' : '1体目') + '</span></div>';
+      }
+      if (!any) h += '<div class="seg hit" data-done="' + (b + 1) + '"><span class="k"></span><span class="hint">目標のキャラは出ません</span></div>';
       a = b + 1;
     }
     h += '<details><summary style="cursor:pointer;font-weight:700;padding:6px 0">1回ごとの結果を見る</summary><div class="plist">';
     const runC = {};
     r.steps.forEach((s, i) => {
       runC[s.id] = (runC[s.id] || 0) + 1;
-      h += '<span class="i">' + (i + 1) + '</span><span class="' + (s.gain ? 't' : '') + '">' + esc(s.id < 0 ? '該当なし' : nameOf(s.id)) + (s.gain ? (runC[s.id] > 1 ? ' ✓（' + runC[s.id] + '体目）' : ' ✓') : '') + (s.dupe ? '<span class="d">（被り直し）</span>' : '') + '</span><span class="d">' + esc(banners[s.bi].name.slice(0, 50)) + '・' + lab(s.q) + '</span>';
+      h += '<span class="i" data-done="' + (i + 1) + '">' + (i + 1) + '</span><span data-done="' + (i + 1) + '" class="' + (s.gain ? 't' : '') + '">' + esc(s.id < 0 ? '該当なし' : nameOf(s.id)) + (s.gain ? (runC[s.id] > 1 ? ' ✓（' + runC[s.id] + '体目）' : ' ✓') : '') + (s.dupe ? '<span class="d">（被り直し）</span>' : '') + '</span><span class="d" data-done="' + (i + 1) + '">' + esc(banners[s.bi].name.slice(0, 50)) + '・' + lab(s.q) + '</span>';
     });
     h += '</div></details>';
     h += '<p class="hint">計算の目安：' + (Date.now() - rres_t0) + 'ミリ秒。引くたびにシードが進むため、実際に引いたら上の「引いた」で記録してください。</p></div>';
     out.innerHTML = h + macroBox(r, banners);
+    applyDone();
   }
+  /* 「ここまで引いた」の目印：押した項目までを薄くする。薄い項目を押すと、その項目の前まで戻す */
+  function applyDone() {
+    document.querySelectorAll('#rres [data-done]').forEach(el => el.classList.toggle('dn', Number(el.dataset.done) <= routeDone));
+    const p = $('rprog'); if (!p || !lastRoute) return;
+    p.textContent = routeDone ? 'ここまで引いた：' + routeDone + '回目（全' + lastRoute.r.steps.length + '回）' : '引いた項目を押すと、そこまで薄くなります。';
+  }
+  $('rres').addEventListener('click', e => {
+    if (!lastRoute) return;
+    if (e.target.closest('button[data-rdreset]')) { routeDone = 0; applyDone(); return; }
+    const el = e.target.closest('[data-done]'); if (!el) return;
+    const n = Number(el.dataset.done);
+    if (n <= routeDone) {
+      const vals = Array.from(new Set(Array.from(document.querySelectorAll('#rres [data-done]')).map(x => Number(x.dataset.done)))).sort((x, y) => x - y);
+      routeDone = vals.filter(v => v < n).pop() || 0;
+    } else routeDone = n;
+    applyDone();
+  });
 
   /* ---------- LDPlayer のマクロ ---------- */
   const MAC = JSON.parse(document.getElementById('macros').textContent);
