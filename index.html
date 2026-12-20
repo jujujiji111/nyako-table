@@ -476,7 +476,7 @@ function routeSearch(P) {
   for (let i = 0; i < st.length; i++) { x = adv(x); st[i] = x; }
   const tIdx = {}; targets.forEach((id, i) => tIdx[id] = i);
   const wc = P.mode === 'save' ? { r: 1, p: 20, l: 20 } : { r: 1, p: 1, l: 1 };
-  const BEAM = P.beam || 3000, limit = P.limitMs || 25000, t0 = Date.now();
+  const BEAM = P.beam || 3000, limit = P.limitMs || 180000, t0 = Date.now();
   let approx = false;
   const vc = new Map();
   function valOf(m) {
